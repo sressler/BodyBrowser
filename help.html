@@ -77,7 +77,7 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 <tr><th>Rail button</th><th>Panel</th></tr>
 <tr><td><b>Scans</b></td><td>The title; <span class="btn">Add folder…</span> <span class="btn">Add files…</span> <span class="btn">Clear</span> <span class="btn">Load sample set</span>; <b>Show: All / PLY / GLB</b>; <span class="btn">Download 1st selected</span> and, in Single mode, <span class="btn">Repair</span>; the name filter box and the file list (section 2).</td></tr>
 <tr><td><b>Filters</b></td><td>Sex, Set and the three measurement filters, with the number of files listed (section 8); below them, the two tape measures (section 7a).</td></tr>
-<tr><td><b>View</b></td><td>Front/Side/Back/Top, Auto-rotate, Fit all, Tour, Fog, and a reminder of the flying keys (section 6).</td></tr>
+<tr><td><b>View</b></td><td>Front/Side/Back/Top, Auto-rotate, Fit all, Tour, Fog, Demographics On/Off (Single mode), and a reminder of the flying keys (section 6).</td></tr>
 <tr><td><b>Landmarks</b></td><td>Show, X-ray, Clear labels, ShowAll, the callout distance, the sphere size and the region colours (section 7).</td></tr>
 <tr><td><b>Layout</b></td><td>The settings for the current mode, with the Names button (Multi and Compare): in Multi, Wall/Cube/Line/Floor/Sorted, Cube outline, Sorted on, Body limit, Add all shown and Clear scene (section 4); in Compare, Position, Separation and the A and B slots (section 5). In Single and Ranger it says where their controls are.</td></tr>
 <tr><td><b>Help</b></td><td>Opens this page.</td></tr>
@@ -98,6 +98,7 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 
 <h2 id="single">3. Single mode</h2>
 <p>One body at a time. Click a list entry, or use <span class="btn">◀ Prev</span> <span class="btn">Next ▶</span> or <kbd>↑</kbd> <kbd>↓</kbd> to step through the list. The body bar along the bottom of the view shows vertex and triangle counts, the scan height, the subject's sex and the values of the three selected measurements.</p>
+<p><b>Demographics</b> (View panel, <b>Off</b> by default): a card at the top left of the view shows the subject's country, site, age, occupation, education, number of children, race and marital status, followed by the clothing sizes the subject reported (shoe, jacket, pants waist and inseam, and for women blouse, pants and bra size; the Italian and Dutch files list their own national sizes, and only the sizes with a value are shown). The values come from the survey's DemographicsEnglish, ItalyDemographics and DutchDemographics files for all 4,193 subjects and are built into the page, as typed in the survey. Set Demographics to <b>On</b> to show the card. Drag the card by its title bar to move it anywhere over the view; it stays where you put it, also the next time you open the page in the same browser. It appears in Single mode only.</p>
 
 <h3 id="repair">3a. Repair (watertight copy)</h3>
 <p><span class="btn">Repair</span> (next to <span class="btn">Download 1st selected</span> in the Scans panel, Single mode only) makes a <b>watertight copy</b> of the body on screen, with every hole closed. The original scan and its file are not changed.</p>
@@ -205,6 +206,7 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 <tr><td><span class="btn">Auto-rotate</span></td><td>Slowly spin the view.</td></tr>
 <tr><td><span class="btn">Fit all</span></td><td>Reframe the camera on everything in the scene.</td></tr>
 <tr><td><span class="btn">Fog</span> + slider</td><td>Fade farther bodies into the background (distance fog). The slider sets the strength; the fog follows the camera, so whatever is nearest stays clear.</td></tr>
+<tr><td>Demographics: On / Off</td><td>Show or hide the demographics card in Single mode (section 3).</td></tr>
 <tr><td><span class="btn">Names</span></td><td>In the <b>Layout</b> panel: show or hide the file-name tags under the bodies (Multi and Compare). Key <kbd>N</kbd>.</td></tr>
 <tr><td>Rail buttons · <span class="btn">✕</span></td><td>Open a panel; click the open one again, or ✕, to close it so the 3D view fills the window beside the rail.</td></tr>
 </table>
