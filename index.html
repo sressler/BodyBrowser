@@ -844,7 +844,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   if(e.button!==0)return;
   const m=pick(e);if(m){togglePin(m.id);$('tip').style.display='none';return;}
   const b=pickBody(e);
-  if(b){if(!camBack)camBack={p:cam.position.clone(),t:ctl.target.clone()};camTo(()=>frontOf(b));}   // clicked a body: glide to a front view of it
+  if(b){if(!camBack)camBack={p:cam.position.clone(),t:ctl.target.clone()};camTo(()=>clearViewOf(b));}   // clicked a body: glide to a front view of it, swung to one side if others are in the way
   else if(camBack){const B=camBack;camBack=null;camTo(()=>{cam.position.copy(B.p);ctl.target.copy(B.t);ctl.update();});}   // clicked empty space: glide back to the view before the first body click
 });
 let camBack=null;   // the view to return to (saved at the first body click; cleared by Fit all and the view buttons)
@@ -1700,14 +1700,35 @@ const tourWait=ms=>new Promise(r=>setTimeout(r,ms));
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
 function tourBodies(){return bodies.filter(b=>b.outer.visible);}
 function setTourBtns(id){tourOn=!!id;['bTourSeq','bTourRnd'].forEach(k=>$(k).classList.toggle('on',k===id));}
-function frontOf(b){   // camera in front of body b, 0.5 m above its middle, framing it head to toe
+function frontOf(b,da=0,lift=0.5){   // camera in front of body b (turned da radians round it), lift m above its middle, framing it head to toe
   const bx=new THREE.Box3().setFromObject(b.mesh),c=new THREE.Vector3(),s=new THREE.Vector3();bx.getCenter(c);bx.getSize(s);
-  const a=b.facing+b.outer.rotation.y,fx=Math.abs(Math.sin(a)),fz=Math.abs(Math.cos(a));
+  const a=b.facing+b.outer.rotation.y+da,fx=Math.abs(Math.sin(a)),fz=Math.abs(Math.cos(a));
   const w=Math.max(s.x*fz+s.z*fx,0.5),dep=Math.max(s.x*fx+s.z*fz,0.3),h=Math.max(s.y,0.5);   // extent across / along the view
   // the body fills about 70% of the view height (and width), measured from its nearest surface
   const vf=THREE.MathUtils.degToRad(cam.fov)/2,hf=Math.atan(Math.tan(vf)*cam.aspect);
   const d=Math.max((h/2)/Math.tan(vf),(w/2)/Math.tan(hf))/0.7+dep/2;
-  cam.position.set(c.x+Math.sin(a)*d,c.y+0.5,c.z+Math.cos(a)*d);ctl.target.copy(c);ctl.update();   // 0.5 m above the body's middle, looking at it
+  cam.position.set(c.x+Math.sin(a)*d,c.y+lift,c.z+Math.cos(a)*d);ctl.target.copy(c);ctl.update();   // lift m above the body's middle, looking at it
+}
+// clicked body: like frontOf, but if other bodies stand between the camera and it, swing round to one side
+// (the side nearer the current camera first), and up, until the view of head, middle and feet is clear
+const _ray=new THREE.Ray(),_hp=new THREE.Vector3();
+function clearViewOf(b){
+  const others=tourBodies().filter(x=>x!==b&&x.mesh).map(x=>new THREE.Box3().setFromObject(x.mesh).expandByScalar(0.03));
+  if(!others.length){frontOf(b);return;}
+  const bx=new THREE.Box3().setFromObject(b.mesh),c=new THREE.Vector3();bx.getCenter(c);
+  const ys=[0.12,0.5,0.88].map(f=>bx.min.y+(bx.max.y-bx.min.y)*f);
+  const blocked=()=>{let n=0;const p=cam.position;
+    for(const y of ys){const t=new THREE.Vector3(c.x,y,c.z),L=p.distanceTo(t);_ray.origin.copy(p);_ray.direction.copy(t).sub(p).normalize();
+      if(others.some(o=>_ray.intersectBox(o,_hp)&&p.distanceTo(_hp)<L-0.05))n++;}
+    return n;};
+  // which way round is nearer the current camera?
+  const a0=b.facing+b.outer.rotation.y,ca=Math.atan2(cam.position.x-c.x,cam.position.z-c.z);
+  const sgn=Math.sin(ca-a0)>=0?1:-1,D=THREE.MathUtils.degToRad;
+  const cands=[[0,0.5]];
+  for(const lift of[0.5,1.5,3])for(const deg of[30,45,60,75,90])cands.push([sgn*D(deg),lift],[-sgn*D(deg),lift]);
+  let best=null;
+  for(const[da,lift]of cands){frontOf(b,da,lift);const n=blocked();if(!best||n<best.n)best={da,lift,n};if(n===0)break;}
+  frontOf(b,best.da,best.lift);
 }
 async function tourTo(b,gen){
   while(gen===tourGen&&bodies.some(x=>x.anim))await nextFrame();   // let any layout move finish first
