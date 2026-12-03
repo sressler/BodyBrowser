@@ -1616,8 +1616,47 @@ $('dirAll')?.addEventListener('change',async e=>{
 document.querySelectorAll('.arr').forEach(b=>b.onclick=()=>{arrange=b.dataset.a;
   document.querySelectorAll('.arr').forEach(x=>x.classList.toggle('on',x===b));layout(true);});$('bClearScene').onclick=clearScene;
 $('dir').addEventListener('click',e=>{e.target.value='';});$('files').addEventListener('click',e=>{e.target.value='';});
-main.ondragover=e=>e.preventDefault();
-main.ondrop=e=>{e.preventDefault();setFiles(e.dataTransfer.files);};
+// ---------- drag and drop: files or folders dropped anywhere on the window ----------
+// Single mode shows the (first) dropped body; Multi mode adds the dropped bodies to the scene.
+const dropOv=document.createElement('div');dropOv.id='dropOv';
+dropOv.style.cssText='position:fixed;inset:0;z-index:10002;display:none;align-items:center;justify-content:center;pointer-events:none;background:rgba(20,60,110,.35);border:3px dashed #6fb4ff;box-sizing:border-box;color:#e6f1ff;font:600 20px system-ui,sans-serif;text-align:center;line-height:1.5';
+dropOv.innerHTML='Drop body scans here<br><span style="font-size:13px;font-weight:400">.glb · .ply · .ply.gz · .lnd · measurement .txt · or a folder</span>';
+document.body.appendChild(dropOv);
+const isFileDrag=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+let dragDepth=0;
+addEventListener('dragenter',e=>{if(!isFileDrag(e))return;e.preventDefault();if(++dragDepth===1)dropOv.style.display='flex';});
+addEventListener('dragover',e=>{if(!isFileDrag(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
+addEventListener('dragleave',e=>{if(!isFileDrag(e))return;if(--dragDepth<=0){dragDepth=0;dropOv.style.display='none';}});
+// walk dropped folders (webkitGetAsEntry works in Chrome, Edge, Safari and Firefox)
+async function entryFiles(ent,out){
+  if(ent.isFile){await new Promise(r=>ent.file(f=>{out.push(f);r();},()=>r()));return;}
+  if(ent.isDirectory){const rd=ent.createReader();
+    for(;;){const batch=await new Promise(r=>rd.readEntries(r,()=>r([])));if(!batch.length)break;
+      for(const c of batch)await entryFiles(c,out);}}
+}
+addEventListener('drop',async e=>{if(!isFileDrag(e))return;e.preventDefault();dragDepth=0;dropOv.style.display='none';
+  const items=[...(e.dataTransfer.items||[])].filter(it=>it.kind==='file');
+  const ents=items.map(it=>it.webkitGetAsEntry&&it.webkitGetAsEntry()).filter(Boolean);
+  let list;
+  if(ents.length&&ents.some(x=>x.isDirectory)){status('Reading dropped folder…');list=[];for(const x of ents)await entryFiles(x,list);status('');}
+  else list=[...e.dataTransfer.files];
+  if(!list.length)return;
+  const dropped=list.filter(f=>/\.(ply(\.gz)?|glb)$/i.test(f.name));
+  if(!dropped.length&&!list.some(f=>/\.lnd$|measurementsenglish\d*\.txt$/i.test(f.name))){toast('Nothing to load: drop .glb, .ply or .ply.gz body scans (or a folder of them).');return;}
+  setFiles(list);
+  if(!dropped.length)return;
+  // the list entries for the dropped bodies (setFiles keeps an earlier copy if the same scan was already listed)
+  const keysDropped=new Set(dropped.map(keyOf));
+  const targets=files.filter(f=>keysDropped.has(keyOf(f)));
+  if(mode==='single'){const i=shown.findIndex(f=>keysDropped.has(keyOf(f)));
+    if(i>=0){if(i!==cur)load(i);}   // setFiles may already have started loading it
+    else toast('The dropped scan was added to the list but is hidden by the current list filters.');}
+  else if(mode==='multi'){const gen=bulkGen;   // a drop does not cancel a bulk load already running
+    for(const f of targets){if(mode!=='multi'||gen!==bulkGen)break;
+      if(bodies.some(b=>b.file===f)||loading.has(f))continue;
+      if(bodies.length+loading.size>=MAX_BODIES){toast(`Body limit reached (${MAX_BODIES}); some dropped scans were only added to the list.`);break;}
+      await toggleBody(f);}}
+});
 $('prev').onclick=()=>load(cur-1);$('next').onclick=()=>load(cur+1);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode!=='single')return;
   if(e.key==='ArrowDown'){e.preventDefault();load(cur+1);}if(e.key==='ArrowUp'){e.preventDefault();load(cur-1);}});
