@@ -15,11 +15,11 @@ By Sandy Ressler.
 | `index.html` | The browser: one self-contained page. The measurement and sex tables for all 4,459 subjects are built in. |
 | `help.html` | The help page linked from the browser. |
 | `showdata.html` | The page the **showData** button opens: all the data for one subject and scan (`showdata.html?scan=csr0250a`). |
-| `bodydata/*.txt` | The data behind showData for the first 500 subjects (numbers 1–627): demographics (without date of birth), manual measurements, extracted standing and seated measurements and the `a` and `b` landmark files, as JSON, 100 subject numbers per file. |
+| `bodydata/*.txt` | The data behind showData for all subjects of the a1–a21 folders: demographics (without date of birth), manual measurements, extracted standing and seated measurements, the `a` landmark files and the `b` landmark files of b1–b3, as JSON, 100 subject numbers per file (`csr0001.txt`, …, `nl1001.txt`, …). |
 | `samples/*.txt` | The built-in sample set: 60 light scans (30 subjects, each with a standing *a* and a seated *b* scan; names end in `C`, e.g. `csr0250aC`). Each is a GLB simplified to about 10% of the triangles, stored as base64 text because the Claude artifact host does not serve `.glb` files. |
 | `help/*.txt` | The seven screenshots shown on the help page, stored as base64 text for the same reason. |
 | `tools/ply2glb.py` | Converts one CAESAR PLY scan (`.ply` or `.ply.gz`), plus its `.lnd` landmark file, to a single GLB with vertex colors, normals and landmarks as named nodes. |
-| `tools/build_bodydata.py` | Builds `bodydata/` from CAESAR data folders, e.g. `python3 tools/build_bodydata.py bodydata 500 data/a1 data/a2 data/a3` (the `b` landmark files are read from the matching `b` folders). |
+| `tools/build_bodydata.py` | Builds `bodydata/` from CAESAR data folders, e.g. `python3 tools/build_bodydata.py bodydata data/a1 … data/a21 --blnd data/b1/landmarks` (each `--blnd` adds a folder of `b` landmark files). |
 | `tools/lepoly-worker.js` | The Cloudflare Worker behind the lepoly button (see [lepoly proxy](#lepoly-proxy)). |
 | `tools/convert_folders.py` | Batch, resumable, time-boxed conversion of whole CAESAR data folders (`a1`–`a21`, `b1`–`b21`, …) into each folder's `gltf/` subfolder. |
 | `docs/images/` | Screenshots used in this README (and copies of the help-page screenshots). |
@@ -151,7 +151,7 @@ One body at a time. Click a list entry, or use ◀ Prev Next ▶ or `↑` `↓` 
 
 **Demographics** (View panel, **Off** by default): a card at the top left of the view shows the subject's country, site, age, occupation, education, number of children, race and marital status, followed by the clothing sizes the subject reported (shoe, jacket, pants waist and inseam, and for women blouse, pants and bra size; the Italian and Dutch files list their own national sizes, and only the sizes with a value are shown). The values come from the survey's DemographicsEnglish, ItalyDemographics and DutchDemographics files for all 4,193 subjects and are built into the page, as typed in the survey. Set Demographics to **On** to show the card. Drag the card by its title bar to move it anywhere over the view; it stays where you put it, also the next time you open the page in the same browser. It appears in Single mode only.
 
-**showData** (View panel, Single mode): opens a new tab with all the data for the body shown, in one page: the subject's profile (every demographics field except date of birth), the manual tape and caliper measurements, the measurements extracted from the scan (standing for an *a* scan, seated for a *b* scan, left and right side by side) and a table of the scan's landmarks with their coordinates. An in / cm switch converts the measurements, and a link at the top switches to the subject's other scan. The data is built in (folder `bodydata`, made with `tools/build_bodydata.py`) for the first 500 CAESAR subjects, subject numbers 1–627 (folders a1–a3 and b1–b3); for other scans the page says no data is built in.
+**showData** (View panel, Single mode): opens a new tab with all the data for the body shown, in one page: the subject's profile (every demographics field except date of birth), the manual tape and caliper measurements, the measurements extracted from the scan (standing for an *a* scan, seated for a *b* scan, left and right side by side) and a table of the scan's landmarks with their coordinates. An in / cm switch converts the measurements, and a link at the top switches to the subject's other scan. The data is built in (folder `bodydata`, made with `tools/build_bodydata.py`) for all 4,464 subjects in the a1–a21 data folders (US, Italy and the Netherlands), with the landmarks of every standing (*a*) scan; the seated (*b*) landmarks are built in for folders b1–b3 only. For other scans the page says no data is built in.
 
 #### 3a. Repair (watertight copy)
 
@@ -283,7 +283,7 @@ Two bodies, A and B, for side-by-side or overlaid comparison.
 | Fit all | Reframe the camera on everything in the scene. |
 | Fog + slider | Fade farther bodies into the background (distance fog). The slider sets the strength; the fog follows the camera, so whatever is nearest stays clear. |
 | Demographics: On / Off | Show or hide the demographics card in Single mode (section 3). |
-| Data: showData | Open a page with all the data for the body shown (Single mode, first 500 subjects; section 3). |
+| Data: showData | Open a page with all the data for the body shown (Single mode; section 3). |
 | Names | In the **Layout** panel: show or hide the file-name tags under the bodies (Multi and Compare). Key `N`. |
 | Rail buttons · ✕ | Open a panel; click the open one again, or ✕, to close it so the 3D view fills the window beside the rail. |
 

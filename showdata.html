@@ -87,48 +87,50 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px}footer p{max-width:80
 <p id="src"></p>
 <p>Original measurements are in inches and pounds; cm and kg are converted on this page. Date of birth is not shown.</p>
 <p>Landmarks: the two columns after the point number in the .lnd file are kept as they are (code A and code B); their meaning isn't documented in the file. X, Y and Z are the file's coordinates in mm (Z is vertical); the Crotch point (73) is stored in a different format from the others and has a placeholder 0.0 in its value column. Points stored as −999 are shown as missing.</p>
-<p>Built in for the first 500 subjects (numbers 1–627) from the CAESAR a1–a3 / b1–b3 data folders; see <code>tools/build_bodydata.py</code>.</p>
+<p>Built in for every subject in the CAESAR a1–a21 data folders (US a1–a12, Italy a13–a16, Netherlands a17–a21), with the landmarks of all standing (a) scans; seated (b) landmarks are built in for the b1–b3 folders only. See <code>tools/build_bodydata.py</code>.</p>
 </div></footer>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=new URLSearchParams(location.search);
-const m=(q.get('scan')||'').match(/(\d+)\s*([ab])?/i);
-const S=m?+m[1]:0,T=(m&&m[2]||'a').toLowerCase(),ID=String(S).padStart(4,'0');
+const m=(q.get('scan')||'').match(/(csr|nl)?_?(\d+)\s*([ab])?/i);
+const SER=(m&&m[1]||'csr').toLowerCase(),S=m?+m[2]:0,T=(m&&m[3]||'a').toLowerCase(),ID=String(S).padStart(4,'0');
+const NAME=SER==='nl'?`nl_${S}${T}`:`csr${ID}${T}`;
 const fail=t=>{$('#headline').textContent=t;document.title='CAESAR™ body data';};
 if(!S)fail('No scan given');
 else{
- document.title=`Body data · csr${ID}${T}`;
- const file=`bodydata/s${String(Math.floor((S-1)/100)*100+1).padStart(4,'0')}.txt`;
- fetch(file).then(r=>{if(!r.ok)throw 0;return r.json();}).then(D=>{const R=D.subjects[S];if(!R)throw 0;show(D.fields,R);})
-  .catch(()=>{fail(`No data built in for csr${ID}${T}`);$('#kicker').textContent='CAESAR™ body data';
-   $('#other').textContent='Data is built in for the first 500 CAESAR subjects (subject numbers 1–627).';});
+ document.title=`Body data · ${NAME}`;
+ const file=`bodydata/${SER}${String(Math.floor((S-1)/100)*100+1).padStart(4,'0')}.txt`;
+ fetch(file).then(r=>{if(!r.ok)throw 0;return r.json();}).then(D=>{const R=D.subjects[S];if(!R)throw 0;show(D.fields[R.c],R);})
+  .catch(()=>{fail(`No data built in for ${NAME}`);$('#kicker').textContent='CAESAR™ body data';
+   $('#other').textContent='Data is built in for the CAESAR subjects of the a1–a21 data folders (US, Italy and the Netherlands).';});
 }
 function show(F,R){
  const get=(fields,row,k)=>{const i=fields.indexOf(k);return i<0||!row?undefined:row[i];};
- const dem=k=>get(F.dem,R.d,k),meas=k=>get(F.meas.slice(0),R.m,k);
+ const dem=(...ks)=>{for(const k of ks){const v=get(F.dem||[],R.d,k);if(v!==undefined)return v;}},meas=k=>get(F.meas||[],R.m,k);
  const seated=T==='b',L=R['l'+T],ext=seated?R.s:R.e,EF=seated?F.seat:F.ext;
  let unit='in';
  const isLen=n=>/\(in\)/.test(n),clean=n=>n.replace(/\s*\((in|lbs)\)\s*$/,'');
  const fmt=(n,v)=>{if(v==null||v==='')return '';if(/\(lbs\)/.test(n))return unit==='in'?v.toFixed(0)+' lb':(v*0.45359237).toFixed(1)+' kg';
   if(isLen(n))return unit==='in'?v.toFixed(2)+' in':(v*2.54).toFixed(1)+' cm';return String(v)};
- const sex=dem('Gender')||meas('Gender')||'',age=dem('Age (years)');
+ const sex=dem('Gender')||meas('Gender')||'',age=dem('Age (years)','Age (Years)');
  const st=meas('Stature (in)'),wt=meas('Weight (lbs)');
  const hgt=v=>v?`${Math.floor(v/12)} ft ${Math.round(v%12)} in`:'';
- $('#kicker').textContent=`Body scan csr${ID}${T} · measured ${dem('Date')||'?'}, ${dem('Site')||''}`;
- $('#headline').textContent=`Subject ${ID}: ${[st?hgt(st):'',wt?Math.round(wt)+' lb':'',(sex||'').toLowerCase()].filter(Boolean).join(', ')}${age?`, ${age} years old`:''}, scanned ${seated?'seated':'standing'}`;
+ $('#kicker').textContent=`Body scan ${NAME} · measured ${dem('Date')||'?'}, ${[dem('Site'),dem('Country')].filter(Boolean).join(', ')}`;
+ $('#headline').textContent=`${SER==='nl'?'NL subject '+S:'Subject '+ID}: ${[st?hgt(st):'',wt?Math.round(wt)+' lb':'',(sex||'').toLowerCase()].filter(Boolean).join(', ')}${age?`, ${age} years old`:''}, scanned ${seated?'seated':'standing'}`;
  const oth=seated?'a':'b',hasO=!!R['l'+oth]||(oth==='a'?!!R.e:!!R.s);
- $('#other').innerHTML=hasO?`<a href="?scan=csr${ID}${oth}">Show the ${oth==='a'?'standing (a)':'seated (b)'} scan of this subject</a>`:'';
- $('#src').textContent=`Sources: DemographicsEnglish, MeasurementsEnglish and ${seated?'ExtractedSeated':'ExtractedStanding'}English tables of CAESAR folder ${R.f.replace(/^a/,'a/b ')}, filtered to subject number ${S}, and landmarks/csr${ID}${T}.lnd.`;
+ $('#other').innerHTML=hasO?`<a href="?scan=${NAME.slice(0,-1)}${oth}">Show the ${oth==='a'?'standing (a)':'seated (b)'} scan of this subject</a>`:'';
+ const pre={us:'',it:'Italy',nl:'Dutch'}[R.c],N=R.f.replace(/^a/,'');
+ $('#src').textContent=`Sources: ${pre}Demographics${R.c==='us'?'English':''}${N}, ${pre}MeasurementsEnglish${N} and ${pre}${seated?'ExtractedSeated':'ExtractedStanding'}English${N} in CAESAR data folder ${R.f}, filtered to ${R.c==='nl'?'NL subject':'subject number'} ${S}, and landmarks/${NAME}.lnd (${seated?'b':'a'} folder).`;
  /* profile */
  const groups=[['Scan session',['Country','Site','Date','Time','Civilian','Subgroup Number']],
-  ['Person',['Gender','Age (years)','Birth State','Race','Marital Status','Number of Children','Education','Occupation','Family Income','Fitness']],
-  ['Reported size and clothing',['Reported Height (in.)','Reported Weight (lbs)','Shoe Size','Jacket Size','Pants Size Waist','Pants Size Inseam','Blouse Size','Pants Size Woman','Bra Size','Car Make','Car Year','Car Model']]];
- const used=new Set(groups.flatMap(g=>g[1]));const rest=F.dem.filter(k=>!used.has(k));if(rest.length)groups.push(['Other',rest]);
+  ['Person',['Gender','Age (years)','Age (Years)','Birth State','State','Race','Marital Status','Number of Children','Education','Occupation','Work Posture','Work Hours','Family Income','Family Income IT','Salary NL','Fitness','Father Born','Mother Born']],
+  ['Reported size and clothing',['Reported Height (in.)','Reported Height (in)','Reported Height (cm)','Reported Weight (lbs)','Reported Weight (kg)','Weight Gain','Shoe Size','Shoe Size IT','Shoe Size NL','Jacket Size','Jacket Size IT','Pants Size Waist','Pants Size Waist IT','Pants Size Inseam','Pants Size Inseam IT','Blouse Size','Pants Size Woman','Pants Size Woman IT','Bra Size','Bra Size NL','Cup Size','Size Underwear','Car Make','Car Year','Car Model']]];
+ const used=new Set(groups.flatMap(g=>g[1]));const rest=(F.dem||[]).filter(k=>!used.has(k));if(rest.length)groups.push(['Other',rest]);
  $('#psub').textContent=R.d?`Every field recorded for subject ${S} in the demographics table (date of birth left out).`:'No demographics record for this subject.';
  $('#dem').innerHTML=R.d?groups.map(([g,ks])=>`<div><h3>${g}</h3><dl>${ks.filter(k=>F.dem.includes(k)).map(k=>{let v=dem(k)||'';
-  if(k==='Reported Height (in.)'&&v)v=`${v} in (${hgt(+v)}, ${Math.round(v*2.54)} cm)`;
+  if((k==='Reported Height (in.)'||k==='Reported Height (in)')&&v)v=`${v} in (${hgt(+v)}, ${Math.round(v*2.54)} cm)`;
   if(k==='Reported Weight (lbs)'&&v)v=`${v} lb (${(v*0.45359237).toFixed(1)} kg)`;
   if(k==='Fitness'&&v&&/\d/.test(v))v+=' (hours a week)';
   return `<dt>${esc(k)}</dt><dd>${v===''?'<span style="color:var(--mut)">blank</span>':esc(v)}</dd>`}).join('')}</dl></div>`).join(''):'';
@@ -144,7 +146,7 @@ function show(F,R){
   const u=new Set(),blocks=cats.map(([c,re])=>{const rows=num.filter(r=>!u.has(r[0])&&re.test(r[0]));rows.forEach(r=>u.add(r[0]));return[c,rows]});
   const rest=num.filter(r=>!u.has(r[0]));if(rest.length)blocks.push(['Other',rest]);
   const blank=F.meas.map((n,i)=>[n,R.m[i]]).filter(r=>r[1]==null&&isLen(r[0])||r[1]==null&&/lbs/.test(r[0]));
-  $('#msub').textContent=`${num.length} tape and caliper measurements, recorded by ${meas('Recorder')||'?'} and measured by ${meas('Measurer')||'?'}.`;
+  $('#msub').textContent=`${num.length} tape and caliper measurements`+(meas('Recorder')||meas('Measurer')?`, recorded by ${meas('Recorder')||'?'} and measured by ${meas('Measurer')||'?'}.`:'.');
   $('#meas').innerHTML='<div class="cols">'+blocks.filter(b=>b[1].length).map(([c,rows])=>`<div><h3>${c}</h3><table><thead><tr><th>Measurement</th><th class="n">Value</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(clean(r[0]))}</td><td class="n">${fmt(r[0],r[1])}</td></tr>`).join('')}</tbody></table></div>`).join('')+'</div>'
    +(blank.length?`<p class="sub" style="margin-top:16px">Left blank in the file: ${blank.map(r=>esc(clean(r[0]))).join(', ')}.</p>`:'');}
  /* extracted */
@@ -163,11 +165,11 @@ function show(F,R){
   ['Arms and hands','#e8251a',/Acromion|Axilla|Styloid|Olecranon|Humeral|Radiale|Metacarpal|Dactylion/],
   ['Legs and feet','#8fb4d6',/Knee|Femoral|Metatarsal|Malleolus|Sphyrion|Calcaneous|Digit/],['Torso','#ffffff',/./]];
  if(L){const P=L.p,miss=p=>p[4]<=-998||p[5]<=-998||p[6]<=-998,n=P.filter(p=>!miss(p)).length;
-  $('#lsub').textContent=`All ${P.length} points from csr${ID}${T}.lnd${n<P.length?`, ${n} with coordinates`:''}.`;
+  $('#lsub').textContent=`All ${P.length} points from ${NAME}.lnd${n<P.length?`, ${n} with coordinates`:''}.`;
   $('#lmt').innerHTML=`<thead><tr><th class="n">#</th><th>Landmark</th><th>Region</th><th class="n">X</th><th class="n">Y</th><th class="n">Z</th><th class="n">Value</th><th class="n">Code A</th><th class="n">Code B</th></tr></thead><tbody>`+
    P.map(p=>{const r=regs.find(r=>r[2].test(p[7])),ms=miss(p);return `<tr${ms?' class="miss"':''}><td class="n">${p[0]}</td><td>${esc(p[7])}</td><td><span class="reg" style="background:${r[1]}"></span>${r[0]}</td>${ms?'<td class="n" colspan="3">missing</td>':`<td class="n">${p[4].toFixed(2)}</td><td class="n">${p[5].toFixed(2)}</td><td class="n">${p[6].toFixed(2)}</td>`}<td class="n">${p[3].toFixed(2)}</td><td class="n">${esc(p[1])}</td><td class="n">${esc(p[2])}</td></tr>`}).join('')+'</tbody>';
   $('#lndh').textContent=L.h.join('\n');}
- else{$('#lsub').textContent=`No landmark file for csr${ID}${T}.`;$('#lmt').innerHTML='';$('#lhh').hidden=true;$('#lndh').hidden=true;}
+ else{$('#lsub').textContent=`No landmark file for ${NAME}.`;$('#lmt').innerHTML='';$('#lhh').hidden=true;$('#lndh').hidden=true;}
  function render(){kpis();measR();extR();}
  ['in','cm'].forEach(u=>$('#u-'+u).addEventListener('click',()=>{unit=u;$('#u-in').setAttribute('aria-pressed',u==='in');$('#u-cm').setAttribute('aria-pressed',u==='cm');render()}));
  render();$('#nav').hidden=false;$('#main').hidden=false;
