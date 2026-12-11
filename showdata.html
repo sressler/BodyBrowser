@@ -87,7 +87,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px}footer p{max-width:80
 <p id="src"></p>
 <p>Original measurements are in inches and pounds; cm and kg are converted on this page. Date of birth is not shown.</p>
 <p>Landmarks: the two columns after the point number in the .lnd file are kept as they are (code A and code B); their meaning isn't documented in the file. X, Y and Z are the file's coordinates in mm (Z is vertical); the Crotch point (73) is stored in a different format from the others and has a placeholder 0.0 in its value column. Points stored as −999 are shown as missing.</p>
-<p>Built in for every subject in the CAESAR a1–a21 data folders (US a1–a12, Italy a13–a16, Netherlands a17–a21), with the landmarks of all standing (a) scans; seated (b) landmarks are built in for the b1–b3 folders only. See <code>tools/build_bodydata.py</code>.</p>
+<p>Built in for every subject in the CAESAR a1–a21 and b1–b21 data folders (US 1–12, Italy 13–16, Netherlands 17–21), with the landmarks of all standing (a) and seated (b) scans. See <code>tools/build_bodydata.py</code>.</p>
 </div></footer>
 <script>
 {
@@ -104,7 +104,7 @@ else{
  const file=`bodydata/${SER}${String(Math.floor((S-1)/100)*100+1).padStart(4,'0')}.txt`;
  fetch(file).then(r=>{if(!r.ok)throw 0;return r.json();}).then(D=>{const R=D.subjects[S];if(!R)throw 0;show(D.fields[R.c],R);})
   .catch(()=>{fail(`No data built in for ${NAME}`);$('#kicker').textContent='CAESAR™ body data';
-   $('#other').textContent='Data is built in for the CAESAR subjects of the a1–a21 data folders (US, Italy and the Netherlands).';});
+   $('#other').textContent='Data is built in for the CAESAR subjects of the a1–a21 and b1–b21 data folders (US, Italy and the Netherlands).';});
 }
 function show(F,R){
  const get=(fields,row,k)=>{const i=fields.indexOf(k);return i<0||!row?undefined:row[i];};

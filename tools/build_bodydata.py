@@ -3,11 +3,11 @@
 
 Usage: python3 build_bodydata.py OUT_DIR FOLDER [FOLDER ...] [--blnd DIR ...]
 
-Each FOLDER is a CAESAR 'a' data folder (…/data/a1 … a21) holding the survey tables
+Each FOLDER is a CAESAR data folder (…/data/a1 … a21, b1 … b21) holding the survey tables
 (DemographicsEnglishN / ItalyDemographicsN / DutchDemographicsN, …MeasurementsEnglishN,
-…ExtractedStandingEnglishN, …ExtractedSeatedEnglishN) and landmarks/*.lnd for the standing
-(a) scans. Every subject in the tables is written. --blnd DIR adds the seated (b) landmark
-files found in DIR (e.g. …/data/b1/landmarks); it can be given any number of times.
+…ExtractedStandingEnglishN, …ExtractedSeatedEnglishN) and landmarks/*.lnd (a or b scans).
+Every subject in the tables is written. --blnd DIR adds the landmark files found in DIR; it can
+be given any number of times.
 
 Subjects are keyed by scan name: csrNNNN (US and Italy) or nl_NNNN (Netherlands, by the NL
 subject number). Output: one JSON file per 100 subject numbers and per series, stored as .txt
