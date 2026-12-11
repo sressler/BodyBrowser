@@ -23,6 +23,8 @@ html,body{margin:0;height:100%;background:#1b1d22;color:#ddd;font:13px system-ui
 button,label.btn{background:#333843;color:#ddd;border:1px solid #4a505c;border-radius:5px;padding:3px 8px;margin:2px 2px 0 0;cursor:pointer;font:inherit;display:inline-block}
 button.on{background:#4f7cff;border-color:#4f7cff;color:#fff}
 #bShowAll:disabled,#bShowData:disabled{opacity:.45;cursor:default}
+#sdOverlay{position:fixed;inset:24px;z-index:50;display:flex;flex-direction:column;background:#101214;border:1px solid #3a4148;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden}#sdOverlay[hidden]{display:none}
+#sdOverlay .sdBar{display:flex;gap:14px;align-items:center;padding:6px 10px;background:#1b1f24;color:#eef1f3;font-size:14px}#sdOverlay .sdBar span{flex:1;font-weight:600}#sdOverlay .sdBar a{color:#9cc3ff}#sdOverlay iframe{flex:1;border:0;width:100%;background:#fff}
 #demoCard{position:absolute;left:10px;top:10px;z-index:6;background:rgba(20,22,26,.88);border:1px solid #3a3f4a;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;color:#cfd5e0;max-height:calc(100% - 80px);overflow-y:auto;max-width:300px}#demoCard[hidden]{display:none}#demoCard b.h{display:block;color:#fff;font-size:13px;margin:-8px -10px 4px;padding:8px 10px 4px;cursor:move;user-select:none;touch-action:none}#demoCard b.h::after{content:'⠿';float:right;color:#6b7280;margin-left:8px}#demoCard table{border-collapse:collapse}#demoCard td{padding:1px 0;vertical-align:top}#demoCard td:first-child{color:#8a92a0;padding-right:10px;white-space:nowrap}#demoCard tr.sz td{padding-top:6px}body.flipMode #demoCard{display:none!important}
 #sortLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}.slab{position:absolute;color:#cfd5e0;font-size:11px;white-space:nowrap;background:rgba(15,17,21,.72);padding:0 4px;border-radius:3px;font-variant-numeric:tabular-nums}.slab.t{font-size:13px;font-weight:600;color:#fff;background:rgba(15,17,21,.85);padding:1px 6px}
 label.btn.primary{background:#4f7cff;border-color:#4f7cff;color:#fff;padding:6px 10px}
@@ -645,7 +647,17 @@ $('bShowData').onclick=()=>{const b=bodies[0];if(!b){status('Load a body first.'
   const m=b.file.name.match(/^(csr|nl)_?(\d+)([ab])/i);
   if(!m){status('showData works for CAESAR csr and nl scans only.');return;}
   const ser=m[1].toLowerCase();
-  window.open(`showdata.html?scan=${ser==='nl'?'nl_'+(+m[2]):'csr'+m[2].padStart(4,'0')}${m[3].toLowerCase()}`,'_blank');};
+  const url=`showdata.html?scan=${ser==='nl'?'nl_'+(+m[2]):'csr'+m[2].padStart(4,'0')}${m[3].toLowerCase()}`;
+  // In a new tab when this page is the whole window; inside a frame (e.g. a claude.ai preview), where new tabs may be
+  // blocked or cannot reach this page's files, or when the browser blocks the new tab, show the page over the view.
+  let w=null;if(window.top===window){try{w=window.open(url,'_blank');}catch(_){}}
+  if(!w)showDataOverlay(url);};
+function showDataOverlay(url){let o=$('sdOverlay');
+  if(!o){o=document.createElement('div');o.id='sdOverlay';
+    o.innerHTML='<div class="sdBar"><span>Body data</span><a target="_blank" title="Open this page in its own tab">Open in new tab</a><button title="Close (Esc)">✕ Close</button></div><iframe title="Body data"></iframe>';
+    document.body.appendChild(o);o.querySelector('button').onclick=()=>{o.hidden=true;o.querySelector('iframe').src='about:blank';};
+    addEventListener('keydown',e=>{if(e.key==='Escape'&&!o.hidden)o.querySelector('button').click();});}
+  o.querySelector('a').href=url;o.querySelector('iframe').src=url;o.hidden=false;}
 document.querySelectorAll('input[name=demoOn]').forEach(r=>r.onchange=()=>{demoOn=r.value==='on';updDemo();});
 { // drag the card by its title bar; the position is kept (also between visits, in this browser)
   const c=$('demoCard');let drag=null;
