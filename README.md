@@ -98,6 +98,7 @@ The browser displays 3D body scans from the CAESAR anthropometric survey (US, It
 |  |  |
 | --- | --- |
 | Add folder… | Pick any folder (if you have the body files locally), e.g. a folder of scans or the folder that holds several of them. Every `.glb` in that folder **and all its subfolders** is added to the list; other files (`.ply.gz`, `.lnd`, `.txt`, hidden `._` files) are ignored. In Single mode the first new scan opens; in Multi mode use Add all shown to put the listed scans in the scene. |
+| lepoly | List the scans in the **CAESAR bodies** collection on lepoly (my-assets › caesar-bodies). Nothing is loaded yet: the list shows `lepoly` where the size would be. Click a scan in the list to download its GLB from lepoly and open it. If lepoly still has to prepare the GLB, the status line shows a wait message until it is ready. Works on the GitHub Pages site and on localhost (see [lepoly proxy](#lepoly-proxy)). |
 | Add files… | Add individual `.glb`, `.ply.gz` or `.lnd` files. You can also drag files onto the 3D view. |
 | Clear | Empty the list and remove every body from the scene. |
 | Load sample set | Add the 60 built-in scans to the list and load them into the scene (in Single mode, open the first). |
@@ -120,7 +121,7 @@ The 3D view fills most of the window. Around it are three things:
 
 | Rail button | Panel |
 | --- | --- |
-| **Scans** | The title; Add folder… Add files… Clear Load sample set; **Show: All / PLY / GLB**; Download 1st selected and, in Single mode, Repair; the name filter box and the file list (section 2). |
+| **Scans** | The title; Add folder… lepoly Add files… Clear Load sample set; **Show: All / PLY / GLB**; Download 1st selected and, in Single mode, Repair; the name filter box and the file list (section 2). |
 | **Filters** | Sex, Set and the three measurement filters, with the number of files listed (section 8); below them, the two tape measures (section 7a). |
 | **View** | Front/Side/Back/Top, Auto-rotate, Fit all, Tour, Fog, Demographics On/Off (Single mode), and a reminder of the flying keys (section 6). |
 | **Landmarks** | Show, X-ray, Clear labels, ShowAll, the callout distance, the sphere size and the region colours (section 7). |
@@ -392,3 +393,16 @@ If you have the body files locally, the folders `gltflightA` (4,391 *a* scans) a
 - Load them with Add folder… (section 1). Names ending in `C` or `CC` are recognized, so their measurements and sex are matched.
 - Raise the **Body limit** slider before loading to have all of a set in the scene (e.g. 4,500 for all A, 9,000 for A and B).
 - Use the original `gltf` folders when you need full detail, for example close-ups or tape measures on a single body.
+
+## lepoly proxy
+
+The **lepoly** button reads the CAESAR bodies collection through a small Cloudflare Worker, `bodybrowser-lepoly` (https://bodybrowser-lepoly.sandyressler.workers.dev). The Worker keeps the lepoly API key as a Cloudflare secret, so the key is never in this repository or in the web page. Its code is `tools/lepoly-worker.js`. It only reads: `/list` returns the collection's scans, and `/glb?asset=…&version=…` returns one scan's GLB. It answers only pages from https://sressler.github.io and localhost.
+
+Setup:
+
+1. In lepoly, turn on API keys (Settings › Labs), then Manage Space › API keys: create a key with **Read** permission, scoped to the my-assets library, with an expiry date. Copy the key (it is shown once).
+2. In Cloudflare, open Workers & Pages › `bodybrowser-lepoly` › Edit code. Replace the code with `tools/lepoly-worker.js` and click Deploy.
+3. In `bodybrowser-lepoly` › Settings › Variables and Secrets, click Add, choose type **Secret**, name it `LEPOLY_KEY`, paste the key, and Deploy.
+4. Check https://bodybrowser-lepoly.sandyressler.workers.dev/list in a browser: it should show the collection as JSON.
+
+Optional Worker variables: `LIBRARY` (default `my-assets`), `COLLECTION` (default `caesar-bodies`), `ALLOWED_ORIGINS` (comma-separated). When the key expires, make a new one and replace the `LEPOLY_KEY` secret.

@@ -144,6 +144,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <h1>CAESAR™ Scan Browser</h1>
 <div style="font-size:12px;color:#8a92a0;margin:-6px 0 8px">by Sandy Ressler</div>
 <label class="btn primary">Add folder…<input id="dir" type="file" webkitdirectory multiple></label>
+<button id="bLepoly" title="List the CAESAR bodies stored on lepoly (my-assets › caesar-bodies). Each one is downloaded only when you click it in the list.">lepoly</button>
 <label class="btn">Add files…<input id="files" type="file" multiple accept=".gz,.ply,.lnd,.glb"></label>
 <button id="bClearList" title="Remove all scans from the list and the scene">Clear</button>
 <button id="bSamples" title="60 compressed scans built into this page: 15 men and 15 women across the stature range, each standing (a) and seated (b)">Load sample set</button>
@@ -1505,7 +1506,7 @@ const showName=n=>n.replace(/\.ply(\.gz)?$|\.lnd$|\.glb$/i,'');               //
 const kindOf=f=>/\.glb$/i.test(f.name)?'glb':'ply';
 const keyOf=f=>(f.webkitRelativePath||f.name)+'|'+f.size;
 let kindFilter='all';
-function setFiles(list){
+function setFiles(list,opt={}){
   // adds to the current list, so a2, b2, a2/gltf, … can all be loaded together
   const measList=[...list].filter(f=>/measurementsenglish\d*\.txt$/i.test(f.name));
   if(measList.length)Promise.all(measList.map(loadMeasurements)).then(()=>{slots.forEach(s=>{if(s.mi>=0&&!s.on)selectMeasure(s,s.mi);});applyMeasFilter();});
@@ -1517,7 +1518,7 @@ function setFiles(list){
   files=files.concat(add).sort((a,b)=>baseName(a.name).localeCompare(baseName(b.name))||kindOf(a).localeCompare(kindOf(b)));
   applyFilter();
   if(curF){cur=shown.indexOf(curF);renderList();}
-  else if(mode==='single'){const firstNew=shown.findIndex(f=>add.includes(f));load(firstNew>=0?firstNew:0);}
+  else if(mode==='single'&&!opt.noLoad){const firstNew=shown.findIndex(f=>add.includes(f));load(firstNew>=0?firstNew:0);}
   else if(!bodies.length)status('Multi mode: click scans in the list to add them to the scene');
 }
 function applyFilter(){
@@ -1533,7 +1534,7 @@ function renderList(){
   shown.forEach((f,i)=>{const d=document.createElement('div');
     const k=kindOf(f),hasLm=k==='glb'||lnds.has(baseName(f.name));
     d.title=f.webkitRelativePath||f.name;
-    d.innerHTML=`${showName(f.name)}<span class="kbadge ${k}">${k.toUpperCase()}</span>${k==='ply'&&hasLm?' <span style="color:#6dff8a">●</span>':''}<span style="margin-left:auto">${listVals(f)}${(f.size/1048576).toFixed(1)} MB</span>`;
+    d.innerHTML=`${showName(f.name)}<span class="kbadge ${k}">${k.toUpperCase()}</span>${k==='ply'&&hasLm?' <span style="color:#6dff8a">●</span>':''}<span style="margin-left:auto">${listVals(f)}${f.lepoly&&!f.size?'lepoly':(f.size/1048576).toFixed(1)+' MB'}</span>`;
     if(mode==='compare'){const si=cmp.findIndex(b=>b&&b.file===f);
       if(si>=0){d.className=si?'selB':'selA';d.innerHTML+=`<span class="lab">${'AB'[si]}</span>`;}else if(loading.has(f))d.className='loading';
       d.onclick=()=>pickCompare(f);L.appendChild(d);return;}
@@ -1593,6 +1594,35 @@ $('bClearList').onclick=()=>{   // empties the list AND the scene, in every mode
 
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 $('bSamples').onclick=loadSamples;
+
+// ---------- lepoly: list the CAESAR bodies collection, download a GLB only when it is clicked ----------
+// The lepoly API key never reaches this page: requests go to a small Cloudflare Worker (tools/lepoly-worker.js)
+// that holds the key as a secret and only allows reading the collection.
+const LEPOLY_PROXY='https://bodybrowser-lepoly.sandyressler.workers.dev';
+function lepolyFile(a){
+  const name=/\.glb$/i.test(a.name)?a.name:a.name+'.glb';
+  const f={name,size:0,webkitRelativePath:'lepoly/'+name,lepoly:true,
+    arrayBuffer:async()=>{
+      if(!a.versionId)throw Error('this lepoly asset has no published version yet');
+      const u=`${LEPOLY_PROXY}/glb?asset=${encodeURIComponent(a.id)}&version=${encodeURIComponent(a.versionId)}`;
+      for(let tries=0;tries<60;tries++){   // lepoly may first have to prepare the GLB: wait up to about 5 minutes
+        const r=await fetch(u);
+        if(r.status===202){status(`lepoly is preparing ${showName(name)}… (${tries*5+5} s)`);await new Promise(res=>setTimeout(res,(+r.headers.get('Retry-After')||5)*1000));continue;}
+        if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.error||m;}catch(_){}throw Error('lepoly: '+m);}
+        return r.arrayBuffer();}
+      throw Error('lepoly took too long to prepare the GLB; try again later');}};
+  return f;}
+$('bLepoly').onclick=async()=>{
+  const b=$('bLepoly');b.disabled=true;status('Listing the CAESAR bodies on lepoly…');
+  try{
+    const r=await fetch(LEPOLY_PROXY+'/list');
+    if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.error||m;}catch(_){}throw Error(m);}
+    const assets=await r.json();
+    setFiles(assets.map(lepolyFile),{noLoad:true});
+    status(`${assets.length} lepoly bodies listed. Click one in the list to load it.`);
+  }catch(e){status('Could not reach lepoly: '+e.message+(location.protocol==='https:'&&!/github\.io$/.test(location.hostname)?' (lepoly works on the GitHub Pages site and on localhost)':''));}
+  finally{b.disabled=false;}
+};
 $('msgSamples').onclick=e=>{e.preventDefault();loadSamples();};
 $('bAddAll').onclick=addAllShown;
 $('bodyLim').oninput=e=>{MAX_BODIES=+e.target.value;$('bodyLimV').textContent=MAX_BODIES;
