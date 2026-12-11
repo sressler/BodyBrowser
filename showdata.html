@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAESAR™ body data</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101214);--ink:light-dark(#14171a,#eef1f3);--mut:light-dark(#5b646c,#9aa4ad);--line:light-dark(#d5dbe0,#2a3036);--soft:light-dark(#eef1f3,#181c20);--acc:#f5c518;--dark:#14171a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);letter-spacing:-.01em}
+h2{font-size:clamp(24px,2.8vw,32px);margin-bottom:6px}
+h3{font-size:18px;margin:26px 0 8px}
+html{scroll-padding-top:64px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header.hero{background:var(--dark);color:#eef1f3}
+.hero .wrap{padding-top:30px;padding-bottom:30px}
+.kicker{color:var(--acc);font-weight:600;margin:0 0 12px}
+.kpis{margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:#2c333a;border-top:3px solid var(--acc)}
+.kpi{background:var(--dark);padding:14px 14px 14px 0}
+.kpi b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;color:#fff}
+.kpi span{color:#9aa4ad;font-size:14px}
+.other{margin-top:16px;font-size:15px}.other a{color:var(--acc)}
+nav.sec{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.sec .wrap{display:flex;gap:4px;align-items:center;overflow-x:auto}
+nav.sec a{flex:none;color:var(--ink);text-decoration:none;padding:13px 12px;font-weight:500;font-size:15px;border-bottom:3px solid transparent}
+nav.sec a:hover{border-color:var(--acc)}
+.units{margin-left:auto;display:flex;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.units button{font:500 14px system-ui,sans-serif;min-height:34px;min-width:44px;padding:0 12px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.units button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--soft)}
+.sub{color:var(--mut);max-width:72ch;margin:0 0 18px}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.dl h3{margin-top:0;padding-top:10px;border-top:3px solid var(--ink)}
+.dl dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+.dl dt{color:var(--mut)}.dl dd{margin:0;font-weight:500}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:14px;padding:8px 10px 8px 0;border-bottom:2px solid var(--ink)}
+td{padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cols{columns:2 420px;column-gap:40px}.cols>div{break-inside:avoid}
+tr.miss td{color:var(--mut)}
+.reg{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;outline:1px solid var(--mut)}
+.raw{font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--soft);padding:12px;border:1px solid var(--line);white-space:pre-wrap}
+.msg{padding:60px 0;font-size:18px}
+footer{padding:30px 0 50px;color:var(--mut);font-size:14px}footer p{max-width:80ch}
+@media(max-width:900px){.dl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.dl{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
+</style></head><body>
+<header class="hero"><div class="wrap">
+<p class="kicker" id="kicker">CAESAR™ body data</p>
+<h1 id="headline">Loading…</h1>
+<div class="kpis" id="kpis"></div>
+<div class="other" id="other"></div>
+</div></header>
+<nav class="sec" id="nav" hidden><div class="wrap">
+<a href="#profile">Profile</a><a href="#measurements">Manual measurements</a><a href="#extracted">Scan-extracted</a><a href="#landmarks">Landmarks</a><a href="#notes">Notes</a>
+<div class="units" role="group" aria-label="Units"><button id="u-in" aria-pressed="true">in</button><button id="u-cm" aria-pressed="false">cm</button></div>
+</div></nav>
+<main id="main" hidden>
+<section id="profile"><div class="wrap">
+<h2>Profile</h2>
+<p class="sub" id="psub"></p>
+<div class="dl" id="dem"></div>
+</div></section>
+<section id="measurements" class="alt"><div class="wrap">
+<h2>Manual measurements</h2>
+<p class="sub" id="msub"></p>
+<div id="meas"></div>
+</div></section>
+<section id="extracted"><div class="wrap">
+<h2 id="eh">Measurements extracted from the scan</h2>
+<p class="sub" id="esub"></p>
+<div class="scroll"><table id="ext"></table></div>
+</div></section>
+<section id="landmarks" class="alt"><div class="wrap">
+<h2>Scan landmarks</h2>
+<p class="sub" id="lsub"></p>
+<div class="scroll"><table id="lmt"></table></div>
+<h3 id="lhh">File header</h3>
+<pre class="raw" id="lndh"></pre>
+</div></section>
+</main>
+<footer id="notes"><div class="wrap">
+<h2 style="color:var(--ink)">Notes</h2>
+<p id="src"></p>
+<p>Original measurements are in inches and pounds; cm and kg are converted on this page. Date of birth is not shown.</p>
+<p>Landmarks: the two columns after the point number in the .lnd file are kept as they are (code A and code B); their meaning isn't documented in the file. X, Y and Z are the file's coordinates in mm (Z is vertical); the Crotch point (73) is stored in a different format from the others and has a placeholder 0.0 in its value column. Points stored as −999 are shown as missing.</p>
+<p>Built in for the first 500 subjects (numbers 1–627) from the CAESAR a1–a3 / b1–b3 data folders; see <code>tools/build_bodydata.py</code>.</p>
+</div></footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q=new URLSearchParams(location.search);
+const m=(q.get('scan')||'').match(/(\d+)\s*([ab])?/i);
+const S=m?+m[1]:0,T=(m&&m[2]||'a').toLowerCase(),ID=String(S).padStart(4,'0');
+const fail=t=>{$('#headline').textContent=t;document.title='CAESAR™ body data';};
+if(!S)fail('No scan given');
+else{
+ document.title=`Body data · csr${ID}${T}`;
+ const file=`bodydata/s${String(Math.floor((S-1)/100)*100+1).padStart(4,'0')}.txt`;
+ fetch(file).then(r=>{if(!r.ok)throw 0;return r.json();}).then(D=>{const R=D.subjects[S];if(!R)throw 0;show(D.fields,R);})
+  .catch(()=>{fail(`No data built in for csr${ID}${T}`);$('#kicker').textContent='CAESAR™ body data';
+   $('#other').textContent='Data is built in for the first 500 CAESAR subjects (subject numbers 1–627).';});
+}
+function show(F,R){
+ const get=(fields,row,k)=>{const i=fields.indexOf(k);return i<0||!row?undefined:row[i];};
+ const dem=k=>get(F.dem,R.d,k),meas=k=>get(F.meas.slice(0),R.m,k);
+ const seated=T==='b',L=R['l'+T],ext=seated?R.s:R.e,EF=seated?F.seat:F.ext;
+ let unit='in';
+ const isLen=n=>/\(in\)/.test(n),clean=n=>n.replace(/\s*\((in|lbs)\)\s*$/,'');
+ const fmt=(n,v)=>{if(v==null||v==='')return '';if(/\(lbs\)/.test(n))return unit==='in'?v.toFixed(0)+' lb':(v*0.45359237).toFixed(1)+' kg';
+  if(isLen(n))return unit==='in'?v.toFixed(2)+' in':(v*2.54).toFixed(1)+' cm';return String(v)};
+ const sex=dem('Gender')||meas('Gender')||'',age=dem('Age (years)');
+ const st=meas('Stature (in)'),wt=meas('Weight (lbs)');
+ const hgt=v=>v?`${Math.floor(v/12)} ft ${Math.round(v%12)} in`:'';
+ $('#kicker').textContent=`Body scan csr${ID}${T} · measured ${dem('Date')||'?'}, ${dem('Site')||''}`;
+ $('#headline').textContent=`Subject ${ID}: ${[st?hgt(st):'',wt?Math.round(wt)+' lb':'',(sex||'').toLowerCase()].filter(Boolean).join(', ')}${age?`, ${age} years old`:''}, scanned ${seated?'seated':'standing'}`;
+ const oth=seated?'a':'b',hasO=!!R['l'+oth]||(oth==='a'?!!R.e:!!R.s);
+ $('#other').innerHTML=hasO?`<a href="?scan=csr${ID}${oth}">Show the ${oth==='a'?'standing (a)':'seated (b)'} scan of this subject</a>`:'';
+ $('#src').textContent=`Sources: DemographicsEnglish, MeasurementsEnglish and ${seated?'ExtractedSeated':'ExtractedStanding'}English tables of CAESAR folder ${R.f.replace(/^a/,'a/b ')}, filtered to subject number ${S}, and landmarks/csr${ID}${T}.lnd.`;
+ /* profile */
+ const groups=[['Scan session',['Country','Site','Date','Time','Civilian','Subgroup Number']],
+  ['Person',['Gender','Age (years)','Birth State','Race','Marital Status','Number of Children','Education','Occupation','Family Income','Fitness']],
+  ['Reported size and clothing',['Reported Height (in.)','Reported Weight (lbs)','Shoe Size','Jacket Size','Pants Size Waist','Pants Size Inseam','Blouse Size','Pants Size Woman','Bra Size','Car Make','Car Year','Car Model']]];
+ const used=new Set(groups.flatMap(g=>g[1]));const rest=F.dem.filter(k=>!used.has(k));if(rest.length)groups.push(['Other',rest]);
+ $('#psub').textContent=R.d?`Every field recorded for subject ${S} in the demographics table (date of birth left out).`:'No demographics record for this subject.';
+ $('#dem').innerHTML=R.d?groups.map(([g,ks])=>`<div><h3>${g}</h3><dl>${ks.filter(k=>F.dem.includes(k)).map(k=>{let v=dem(k)||'';
+  if(k==='Reported Height (in.)'&&v)v=`${v} in (${hgt(+v)}, ${Math.round(v*2.54)} cm)`;
+  if(k==='Reported Weight (lbs)'&&v)v=`${v} lb (${(v*0.45359237).toFixed(1)} kg)`;
+  if(k==='Fitness'&&v&&/\d/.test(v))v+=' (hours a week)';
+  return `<dt>${esc(k)}</dt><dd>${v===''?'<span style="color:var(--mut)">blank</span>':esc(v)}</dd>`}).join('')}</dl></div>`).join(''):'';
+ /* KPIs */
+ function kpis(){const k=[['Stature','Stature (in)'],['Weight','Weight (lbs)'],['Chest','Chest Circumference (in)'],['Waist','Waist Circumference, Pref (in)']]
+   .map(([l,n])=>[l,n,meas(n)]).filter(x=>typeof x[2]==='number');
+  $('#kpis').innerHTML=k.map(([l,n,v])=>`<div class="kpi"><b>${esc(fmt(n,v))}</b><span>${l}</span></div>`).join('');}
+ /* manual measurements */
+ const cats=[['Body size and weight',/^(Stature|Weight|Sitting Height|Crotch Height|Knee Height|Waist Height|Hip Circ Max Height)/],
+  ['Circumferences',/Circumference|Girth|Circ /],['Lengths and reach',/Length|Spine-to|TTR|Thumb Tip|Arm/],['Breadths',/Breadth/],['Sitting heights',/Sitting/],['Skinfolds',/Skinfold/]];
+ function measR(){if(!R.m){$('#msub').textContent='No manual measurements for this subject.';$('#meas').innerHTML='';return;}
+  const num=F.meas.map((n,i)=>[n,R.m[i]]).filter(r=>typeof r[1]==='number');
+  const u=new Set(),blocks=cats.map(([c,re])=>{const rows=num.filter(r=>!u.has(r[0])&&re.test(r[0]));rows.forEach(r=>u.add(r[0]));return[c,rows]});
+  const rest=num.filter(r=>!u.has(r[0]));if(rest.length)blocks.push(['Other',rest]);
+  const blank=F.meas.map((n,i)=>[n,R.m[i]]).filter(r=>r[1]==null&&isLen(r[0])||r[1]==null&&/lbs/.test(r[0]));
+  $('#msub').textContent=`${num.length} tape and caliper measurements, recorded by ${meas('Recorder')||'?'} and measured by ${meas('Measurer')||'?'}.`;
+  $('#meas').innerHTML='<div class="cols">'+blocks.filter(b=>b[1].length).map(([c,rows])=>`<div><h3>${c}</h3><table><thead><tr><th>Measurement</th><th class="n">Value</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(clean(r[0]))}</td><td class="n">${fmt(r[0],r[1])}</td></tr>`).join('')}</tbody></table></div>`).join('')+'</div>'
+   +(blank.length?`<p class="sub" style="margin-top:16px">Left blank in the file: ${blank.map(r=>esc(clean(r[0]))).join(', ')}.</p>`:'');}
+ /* extracted */
+ function extR(){$('#eh').textContent=`Measurements extracted from the ${seated?'seated':'standing'} scan`;
+  if(!ext){$('#esub').textContent='No extracted measurements for this scan.';$('#ext').innerHTML='';return;}
+  const pairs=[],idx={};
+  EF.forEach((n,i)=>{const v=ext[i];const mm=n.match(/\s(Lt|Rt)\b/);const base=clean(n.replace(/\s(Lt|Rt)\b/,''));
+   if(!(base in idx)){idx[base]=pairs.length;pairs.push({base,name:n})}pairs[idx[base]][mm?mm[1]:'one']=[n,v]});
+  const cnt=ext.filter(v=>typeof v==='number').length;
+  $('#esub').textContent=`${cnt} of ${EF.length} measurements computed from the ${seated?'seated':'standing'} scan (${seated?'ExtractedSeated':'ExtractedStanding'}English table). Left and right sides share a row.`;
+  $('#ext').innerHTML=`<thead><tr><th>Measurement</th><th class="n">Left</th><th class="n">Right</th></tr></thead><tbody>`+pairs.map(o=>{
+   if(o.one)return `<tr><td>${esc(o.base)}</td><td class="n" colspan="2">${typeof o.one[1]==='number'?fmt(o.one[0],o.one[1]):'—'}</td></tr>`;
+   const c=p=>p&&typeof p[1]==='number'?fmt(p[0],p[1]):'—';return `<tr><td>${esc(o.base)}</td><td class="n">${c(o.Lt)}</td><td class="n">${c(o.Rt)}</td></tr>`}).join('')+'</tbody>';}
+ /* landmarks */
+ const regs=[['Head and neck','#f5c518',/Sellion|Infraorbitale|Supramenton|Tragion|Gonion|Nuchale|Cervicale/],
+  ['Arms and hands','#e8251a',/Acromion|Axilla|Styloid|Olecranon|Humeral|Radiale|Metacarpal|Dactylion/],
+  ['Legs and feet','#8fb4d6',/Knee|Femoral|Metatarsal|Malleolus|Sphyrion|Calcaneous|Digit/],['Torso','#ffffff',/./]];
+ if(L){const P=L.p,miss=p=>p[4]<=-998||p[5]<=-998||p[6]<=-998,n=P.filter(p=>!miss(p)).length;
+  $('#lsub').textContent=`All ${P.length} points from csr${ID}${T}.lnd${n<P.length?`, ${n} with coordinates`:''}.`;
+  $('#lmt').innerHTML=`<thead><tr><th class="n">#</th><th>Landmark</th><th>Region</th><th class="n">X</th><th class="n">Y</th><th class="n">Z</th><th class="n">Value</th><th class="n">Code A</th><th class="n">Code B</th></tr></thead><tbody>`+
+   P.map(p=>{const r=regs.find(r=>r[2].test(p[7])),ms=miss(p);return `<tr${ms?' class="miss"':''}><td class="n">${p[0]}</td><td>${esc(p[7])}</td><td><span class="reg" style="background:${r[1]}"></span>${r[0]}</td>${ms?'<td class="n" colspan="3">missing</td>':`<td class="n">${p[4].toFixed(2)}</td><td class="n">${p[5].toFixed(2)}</td><td class="n">${p[6].toFixed(2)}</td>`}<td class="n">${p[3].toFixed(2)}</td><td class="n">${esc(p[1])}</td><td class="n">${esc(p[2])}</td></tr>`}).join('')+'</tbody>';
+  $('#lndh').textContent=L.h.join('\n');}
+ else{$('#lsub').textContent=`No landmark file for csr${ID}${T}.`;$('#lmt').innerHTML='';$('#lhh').hidden=true;$('#lndh').hidden=true;}
+ function render(){kpis();measR();extR();}
+ ['in','cm'].forEach(u=>$('#u-'+u).addEventListener('click',()=>{unit=u;$('#u-in').setAttribute('aria-pressed',u==='in');$('#u-cm').setAttribute('aria-pressed',u==='cm');render()}));
+ render();$('#nav').hidden=false;$('#main').hidden=false;
+}
+}
+</script>
+</body></html>

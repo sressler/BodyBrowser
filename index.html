@@ -168,6 +168,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <div>Tour: <button id="bTourSeq" title="Visit each body in turn, pausing 0.2 s in front of each">Each body</button><button id="bTourRnd" title="Visit randomly chosen bodies until stopped">Random</button><button id="bTourStop">Stop</button></div>
 <div>Fog: <button id="bFog">Off</button> <input type="range" id="fogAmt" min="0" max="100" value="55" style="width:90px;vertical-align:middle" title="Fog strength"></div>
 <div>Demographics: <label style="cursor:pointer"><input type="radio" name="demoOn" value="on" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="demoOn" value="off" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label> <span class="keys" style="display:inline">(Single mode)</span></div>
+<div class="single-only">Data: <button id="bShowData" title="Open a page with all the data for the body shown: demographics, manual measurements, scan-extracted measurements and its landmarks (built in for the first 500 subjects)">showData</button></div>
 <div class="keys"><span style="color:#8a92a0;font-size:12px" title="Hold Shift to move faster">WASD move · Q/E down/up · Shift fast · R rotate · N names · L landmarks</span></div>
 </section>
 <section class="pnl" data-p="lm">
@@ -639,6 +640,10 @@ function updDemo(){const c=$('demoCard');if(!c)return;
       rows.push(`<tr${isSize&&first?' class="sz"':''}><td>${esc(f)}</td><td>${v?esc(v):'—'}</td></tr>`);if(isSize)first=false;});
     h+=`<table>${rows.join('')}</table>`;}
   c.innerHTML=h;c.hidden=false;}
+$('bShowData').onclick=()=>{const b=bodies[0];if(!b){status('Load a body first.');return;}
+  const m=b.file.name.match(/^csr_?(\d+)([ab])/i);
+  if(!m){status('showData has built-in data for CAESAR csr scans only.');return;}
+  window.open(`showdata.html?scan=csr${m[1].padStart(4,'0')}${m[2].toLowerCase()}`,'_blank');};
 document.querySelectorAll('input[name=demoOn]').forEach(r=>r.onchange=()=>{demoOn=r.value==='on';updDemo();});
 { // drag the card by its title bar; the position is kept (also between visits, in this browser)
   const c=$('demoCard');let drag=null;

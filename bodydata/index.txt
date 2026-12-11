@@ -1,0 +1,1 @@
+{"n": 500, "first": 1, "last": 627, "files": ["s0001.txt", "s0101.txt", "s0201.txt", "s0301.txt", "s0401.txt", "s0501.txt", "s0601.txt"]}
