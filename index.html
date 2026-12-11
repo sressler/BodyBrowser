@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#1b1d22;color:#ddd;font:13px system-ui
 #ui b{color:#fff;font-size:14px}
 button,label.btn{background:#333843;color:#ddd;border:1px solid #4a505c;border-radius:5px;padding:3px 8px;margin:2px 2px 0 0;cursor:pointer;font:inherit;display:inline-block}
 button.on{background:#4f7cff;border-color:#4f7cff;color:#fff}
-#bShowAll:disabled{opacity:.45;cursor:default}
+#bShowAll:disabled,#bShowData:disabled{opacity:.45;cursor:default}
 #demoCard{position:absolute;left:10px;top:10px;z-index:6;background:rgba(20,22,26,.88);border:1px solid #3a3f4a;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;color:#cfd5e0;max-height:calc(100% - 80px);overflow-y:auto;max-width:300px}#demoCard[hidden]{display:none}#demoCard b.h{display:block;color:#fff;font-size:13px;margin:-8px -10px 4px;padding:8px 10px 4px;cursor:move;user-select:none;touch-action:none}#demoCard b.h::after{content:'⠿';float:right;color:#6b7280;margin-left:8px}#demoCard table{border-collapse:collapse}#demoCard td{padding:1px 0;vertical-align:top}#demoCard td:first-child{color:#8a92a0;padding-right:10px;white-space:nowrap}#demoCard tr.sz td{padding-top:6px}body.flipMode #demoCard{display:none!important}
 #sortLbl{position:absolute;inset:0;pointer-events:none;overflow:hidden}.slab{position:absolute;color:#cfd5e0;font-size:11px;white-space:nowrap;background:rgba(15,17,21,.72);padding:0 4px;border-radius:3px;font-variant-numeric:tabular-nums}.slab.t{font-size:13px;font-weight:600;color:#fff;background:rgba(15,17,21,.85);padding:1px 6px}
 label.btn.primary{background:#4f7cff;border-color:#4f7cff;color:#fff;padding:6px 10px}
@@ -168,7 +168,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <div>Tour: <button id="bTourSeq" title="Visit each body in turn, pausing 0.2 s in front of each">Each body</button><button id="bTourRnd" title="Visit randomly chosen bodies until stopped">Random</button><button id="bTourStop">Stop</button></div>
 <div>Fog: <button id="bFog">Off</button> <input type="range" id="fogAmt" min="0" max="100" value="55" style="width:90px;vertical-align:middle" title="Fog strength"></div>
 <div>Demographics: <label style="cursor:pointer"><input type="radio" name="demoOn" value="on" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="demoOn" value="off" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label> <span class="keys" style="display:inline">(Single mode)</span></div>
-<div class="single-only">Data: <button id="bShowData" title="Open a page with all the data for the body shown: demographics, manual measurements, scan-extracted measurements and its landmarks (built in for the first 500 subjects)">showData</button></div>
+<div>Data: <button id="bShowData" disabled title="Single mode only. Open a page with all the data for the body shown: demographics, manual measurements, scan-extracted measurements and its landmarks (built in for the first 500 subjects)">showData</button></div>
 <div class="keys"><span style="color:#8a92a0;font-size:12px" title="Hold Shift to move faster">WASD move · Q/E down/up · Shift fast · R rotate · N names · L landmarks</span></div>
 </section>
 <section class="pnl" data-p="lm">
@@ -640,6 +640,7 @@ function updDemo(){const c=$('demoCard');if(!c)return;
       rows.push(`<tr${isSize&&first?' class="sz"':''}><td>${esc(f)}</td><td>${v?esc(v):'—'}</td></tr>`);if(isSize)first=false;});
     h+=`<table>${rows.join('')}</table>`;}
   c.innerHTML=h;c.hidden=false;}
+function updSD(){const sd=$('bShowData');if(sd)sd.disabled=mode!=='single'||ranger;}
 $('bShowData').onclick=()=>{const b=bodies[0];if(!b){status('Load a body first.');return;}
   const m=b.file.name.match(/^csr_?(\d+)([ab])/i);
   if(!m){status('showData has built-in data for CAESAR csr scans only.');return;}
@@ -680,7 +681,7 @@ function updateHeader(){
     $('stats').textContent=!gridInfo?'No bodies pass the measurement filters — widen a range or turn a filter off':`${(tri/1e6).toFixed(1)} M triangles · ${gridInfo.type==='cube'?`${gridInfo.cols}×${gridInfo.depth}×${gridInfo.rows} cube`:gridInfo.sorted?`${gridInfo.cols}×${gridInfo.rows} sorted ${sortPlane}`:gridInfo.type==='floor'?`${gridInfo.cols}×${gridInfo.rows} floor`:gridInfo.type==='line'?`line of ${gridInfo.cols}`:`${gridInfo.cols}×${gridInfo.rows} wall`} · click list entries to add/remove`;
     $('lmInfo').textContent=`${lmCount()} landmarks — click one to pin that landmark on every body`;}
   $('legend').innerHTML=lmCount()?REGION.map(r=>`<span style="background:#${r[1].toString(16).padStart(6,'0')}"></span>${r[0]}`).join(' '):'';
-  document.querySelectorAll('.single-only').forEach(e=>e.hidden=mode!=='single');
+  document.querySelectorAll('.single-only').forEach(e=>e.hidden=mode!=='single');updSD();
   updateRepairBtn();
   if(mode==='compare')updateCompareUI();
   updDemo();
@@ -1378,10 +1379,10 @@ builtinReady.then(()=>{
 // ---------- Ranger mode: Single mode that cycles through every scan passing the Weight/Stature sliders (and any other filters) ----------
 function setMode(m){
   if(m==='ranger'){
-    if(!ranger){setModeBase('single');ranger=true;$('rangerBar').hidden=false;if(bodies.length)layout(false);showSceneSliders();setCycle(true);
+    if(!ranger){setModeBase('single');ranger=true;updSD();$('rangerBar').hidden=false;if(bodies.length)layout(false);showSceneSliders();setCycle(true);
       cycInfoT=setInterval(updCycInfo,400);}
   }else{
-    const was=ranger;if(flipOn)setFlip(false);ranger=false;setCycle(false,true);$('rangerBar').hidden=true;clearInterval(cycInfoT);
+    const was=ranger;if(flipOn)setFlip(false);ranger=false;updSD();setCycle(false,true);$('rangerBar').hidden=true;clearInterval(cycInfoT);
     if(m!==mode)setModeBase(m);else if(was&&bodies.length)layout(false);
   }
   document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('on',x.dataset.m===(ranger?'ranger':mode)));
