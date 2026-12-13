@@ -67,6 +67,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px}footer p{max-width:80
 <section id="measurements" class="alt"><div class="wrap">
 <h2>Manual measurements</h2>
 <p class="sub" id="msub"></p>
+<div id="zs"></div>
 <div id="meas"></div>
 </div></section>
 <section id="extracted"><div class="wrap">
@@ -85,6 +86,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px}footer p{max-width:80
 <footer id="notes"><div class="wrap">
 <h2 style="color:var(--ink)">Notes</h2>
 <p id="src"></p>
+<p>z-score = (subject's value − group mean) ÷ group standard deviation, for every manual and scan-extracted measurement, using every built-in subject of the same sex: once against the same country (US, Italy or the Netherlands) and once against all three together. Group means and SDs are in bodydata/zstats.txt; zero or negative values are treated as missing, and groups with fewer than 10 values are skipped. Percentiles assume a normal distribution.</p>
 <p>Original measurements are in inches and pounds; cm and kg are converted on this page. Date of birth is not shown.</p>
 <p>Landmarks: the two columns after the point number in the .lnd file are kept as they are (code A and code B); their meaning isn't documented in the file. X, Y and Z are the file's coordinates in mm (Z is vertical); the Crotch point (73) is stored in a different format from the others and has a placeholder 0.0 in its value column. Points stored as −999 are shown as missing.</p>
 <p>Built in for every subject in the CAESAR a1–a21 and b1–b21 data folders (US 1–12, Italy 13–16, Netherlands 17–21), with the landmarks of all standing (a) and seated (b) scans. See <code>tools/build_bodydata.py</code>.</p>
@@ -102,11 +104,11 @@ if(!S)fail('No scan given');
 else{
  document.title=`Body data · ${NAME}`;
  const file=`bodydata/${SER}${String(Math.floor((S-1)/100)*100+1).padStart(4,'0')}.txt`;
- fetch(file).then(r=>{if(!r.ok)throw 0;return r.json();}).then(D=>{const R=D.subjects[S];if(!R)throw 0;show(D.fields[R.c],R);})
+ Promise.all([fetch(file).then(r=>{if(!r.ok)throw 0;return r.json();}),fetch('bodydata/zstats.txt').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([D,Z])=>{const R=D.subjects[S];if(!R)throw 0;show(D.fields[R.c],R,Z);})
   .catch(()=>{fail(`No data built in for ${NAME}`);$('#kicker').textContent='CAESAR™ body data';
    $('#other').textContent='Data is built in for the CAESAR subjects of the a1–a21 and b1–b21 data folders (US, Italy and the Netherlands).';});
 }
-function show(F,R){
+function show(F,R,ZD){
  const get=(fields,row,k)=>{const i=fields.indexOf(k);return i<0||!row?undefined:row[i];};
  const dem=(...ks)=>{for(const k of ks){const v=get(F.dem||[],R.d,k);if(v!==undefined)return v;}},meas=k=>get(F.meas||[],R.m,k);
  const seated=T==='b',L=R['l'+T],ext=seated?R.s:R.e,EF=seated?F.seat:F.ext;
@@ -134,10 +136,22 @@ function show(F,R){
   if(k==='Reported Weight (lbs)'&&v)v=`${v} lb (${(v*0.45359237).toFixed(1)} kg)`;
   if(k==='Fitness'&&v&&/\d/.test(v))v+=' (hours a week)';
   return `<dt>${esc(k)}</dt><dd>${v===''?'<span style="color:var(--mut)">blank</span>':esc(v)}</dd>`}).join('')}</dl></div>`).join(''):'';
+ /* stature z-scores: n, mean (in), SD (in) of manual Stature by country and sex, from all built-in subjects */
+ const ZS={"all|Female":[2352,64.836,2.993],"all|Male":[2106,70.045,3.319],"it|Female":[388,63.424,2.436],"it|Male":[413,68.336,2.651],"nl|Female":[700,66.128,2.983],"nl|Male":[566,71.418,3.539],"us|Female":[1264,64.553,2.883],"us|Male":[1127,69.981,3.117]};
+ const CN={us:'US',it:'Italian',nl:'Dutch'},SX=/^f/i.test(sex)?'Female':/^m/i.test(sex)?'Male':'';
+ const phi=z=>{const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+ const zrows=()=>typeof st==='number'&&SX?[[`${CN[R.c]||''} ${SX.toLowerCase()}s`,ZS[R.c+'|'+SX]],[`All CAESAR ${SX.toLowerCase()}s`,ZS['all|'+SX]]].filter(r=>r[1]).map(([l,[n,mu,sd]])=>({l,n,mu,sd,z:(st-mu)/sd})):[];
+ const zf=z=>(z>=0?'+':'−')+Math.abs(z).toFixed(2),pf=z=>{const p=phi(z)*100;return p<1?'below 1st':p>99?'above 99th':Math.round(p)+(['th','st','nd','rd'][Math.round(p)%10>3||[11,12,13].includes(Math.round(p)%100)?0:Math.round(p)%10])};
+ const canon=n=>/Chest Girth.*Scye/.test(n)?'Chest Girth at Scye (in)':n;
+ const zOf=(k,n,v,g)=>{const s=ZD&&ZD[k]&&ZD[k][canon(n)]&&ZD[k][canon(n)][g+'|'+SX];return s&&typeof v==='number'&&v>0?(v-s[1])/s[2]:null};
+ const zc=z=>z==null?'<span style="color:var(--mut)">—</span>':`<span style="${Math.abs(z)>=2?'font-weight:700;color:light-dark(#b3261e,#ff8a80)':''}">${zf(z)}</span>`;
+ function zR(){const Z=zrows();if(!Z.length){$('#zs').innerHTML='';return;}
+  $('#zs').innerHTML=`<h3 style="margin-top:0">Stature z-score</h3><div class="scroll"><table style="max-width:760px"><thead><tr><th>Compared with</th><th class="n">Subjects</th><th class="n">Mean</th><th class="n">SD</th><th class="n">z-score</th><th class="n">Percentile</th></tr></thead><tbody>${Z.map(r=>`<tr><td>${esc(r.l)}</td><td class="n">${r.n.toLocaleString()}</td><td class="n">${fmt('Stature (in)',r.mu)}</td><td class="n">${fmt('Stature (in)',r.sd)}</td><td class="n"><b>${zf(r.z)}</b></td><td class="n">${pf(r.z)}</td></tr>`).join('')}</tbody></table></div><p class="sub" style="margin:10px 0 0">Stature ${fmt('Stature (in)',st)}. z = (stature − mean) ÷ SD.</p>`;}
  /* KPIs */
  function kpis(){const k=[['Stature','Stature (in)'],['Weight','Weight (lbs)'],['Chest','Chest Circumference (in)'],['Waist','Waist Circumference, Pref (in)']]
    .map(([l,n])=>[l,n,meas(n)]).filter(x=>typeof x[2]==='number');
-  $('#kpis').innerHTML=k.map(([l,n,v])=>`<div class="kpi"><b>${esc(fmt(n,v))}</b><span>${l}</span></div>`).join('');}
+  const Z=zrows()[0];
+  $('#kpis').innerHTML=k.map(([l,n,v])=>`<div class="kpi"><b>${esc(fmt(n,v))}</b><span>${l}</span></div>`).join('')+(Z?`<div class="kpi"><b>${zf(Z.z)}</b><span>Stature z-score (${esc(Z.l)})</span></div>`:'');}
  /* manual measurements */
  const cats=[['Body size and weight',/^(Stature|Weight|Sitting Height|Crotch Height|Knee Height|Waist Height|Hip Circ Max Height)/],
   ['Circumferences',/Circumference|Girth|Circ /],['Lengths and reach',/Length|Spine-to|TTR|Thumb Tip|Arm/],['Breadths',/Breadth/],['Sitting heights',/Sitting/],['Skinfolds',/Skinfold/]];
@@ -146,8 +160,8 @@ function show(F,R){
   const u=new Set(),blocks=cats.map(([c,re])=>{const rows=num.filter(r=>!u.has(r[0])&&re.test(r[0]));rows.forEach(r=>u.add(r[0]));return[c,rows]});
   const rest=num.filter(r=>!u.has(r[0]));if(rest.length)blocks.push(['Other',rest]);
   const blank=F.meas.map((n,i)=>[n,R.m[i]]).filter(r=>r[1]==null&&isLen(r[0])||r[1]==null&&/lbs/.test(r[0]));
-  $('#msub').textContent=`${num.length} tape and caliper measurements`+(meas('Recorder')||meas('Measurer')?`, recorded by ${meas('Recorder')||'?'} and measured by ${meas('Measurer')||'?'}.`:'.');
-  $('#meas').innerHTML='<div class="cols">'+blocks.filter(b=>b[1].length).map(([c,rows])=>`<div><h3>${c}</h3><table><thead><tr><th>Measurement</th><th class="n">Value</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(clean(r[0]))}</td><td class="n">${fmt(r[0],r[1])}</td></tr>`).join('')}</tbody></table></div>`).join('')+'</div>'
+  $('#msub').textContent=(SX&&ZD?`z-scores compare each value with ${SX.toLowerCase()}s from the same country (z ${CN[R.c]||''}) and with all CAESAR ${SX.toLowerCase()}s (z all); values 2 or more SDs from the mean are in red. `:'')+`${num.length} tape and caliper measurements`+(meas('Recorder')||meas('Measurer')?`, recorded by ${meas('Recorder')||'?'} and measured by ${meas('Measurer')||'?'}.`:'.');
+  $('#meas').innerHTML='<div class="cols">'+blocks.filter(b=>b[1].length).map(([c,rows])=>`<div><h3>${c}</h3><table><thead><tr><th>Measurement</th><th class="n">Value</th><th class="n" title="z-score against ${esc(CN[R.c]||'')} ${SX.toLowerCase()}s">z ${esc(CN[R.c]||'')}</th><th class="n" title="z-score against all CAESAR ${SX.toLowerCase()}s">z all</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(clean(r[0]))}</td><td class="n">${fmt(r[0],r[1])}</td><td class="n">${zc(zOf('m',r[0],r[1],R.c))}</td><td class="n">${zc(zOf('m',r[0],r[1],'all'))}</td></tr>`).join('')}</tbody></table></div>`).join('')+'</div>'
    +(blank.length?`<p class="sub" style="margin-top:16px">Left blank in the file: ${blank.map(r=>esc(clean(r[0]))).join(', ')}.</p>`:'');}
  /* extracted */
  function extR(){$('#eh').textContent=`Measurements extracted from the ${seated?'seated':'standing'} scan`;
@@ -156,10 +170,11 @@ function show(F,R){
   EF.forEach((n,i)=>{const v=ext[i];const mm=n.match(/\s(Lt|Rt)\b/);const base=clean(n.replace(/\s(Lt|Rt)\b/,''));
    if(!(base in idx)){idx[base]=pairs.length;pairs.push({base,name:n})}pairs[idx[base]][mm?mm[1]:'one']=[n,v]});
   const cnt=ext.filter(v=>typeof v==='number').length;
-  $('#esub').textContent=`${cnt} of ${EF.length} measurements computed from the ${seated?'seated':'standing'} scan (${seated?'ExtractedSeated':'ExtractedStanding'}English table). Left and right sides share a row.`;
-  $('#ext').innerHTML=`<thead><tr><th>Measurement</th><th class="n">Left</th><th class="n">Right</th></tr></thead><tbody>`+pairs.map(o=>{
-   if(o.one)return `<tr><td>${esc(o.base)}</td><td class="n" colspan="2">${typeof o.one[1]==='number'?fmt(o.one[0],o.one[1]):'—'}</td></tr>`;
-   const c=p=>p&&typeof p[1]==='number'?fmt(p[0],p[1]):'—';return `<tr><td>${esc(o.base)}</td><td class="n">${c(o.Lt)}</td><td class="n">${c(o.Rt)}</td></tr>`}).join('')+'</tbody>';}
+  $('#esub').textContent=`${cnt} of ${EF.length} measurements computed from the ${seated?'seated':'standing'} scan (${seated?'ExtractedSeated':'ExtractedStanding'}English table). Left and right sides share a row; single measurements sit in the Left columns. z-scores compare with the same sex, by country and across all CAESAR subjects.`;
+  const XK=seated?'s':'e',has=p=>p&&typeof p[1]==='number',v=p=>has(p)?fmt(p[0],p[1]):'—',zz=(p,g)=>has(p)?zc(zOf(XK,p[0],p[1],g)):zc(null);
+  $('#ext').innerHTML=`<thead><tr><th>Measurement</th><th class="n">Left</th><th class="n">z ${esc(CN[R.c]||'')}</th><th class="n">z all</th><th class="n">Right</th><th class="n">z ${esc(CN[R.c]||'')}</th><th class="n">z all</th></tr></thead><tbody>`+pairs.map(o=>{
+   if(o.one)return `<tr><td>${esc(o.base)}</td><td class="n">${v(o.one)}</td><td class="n">${zz(o.one,R.c)}</td><td class="n">${zz(o.one,'all')}</td><td colspan="3"></td></tr>`;
+   return `<tr><td>${esc(o.base)}</td><td class="n">${v(o.Lt)}</td><td class="n">${zz(o.Lt,R.c)}</td><td class="n">${zz(o.Lt,'all')}</td><td class="n">${v(o.Rt)}</td><td class="n">${zz(o.Rt,R.c)}</td><td class="n">${zz(o.Rt,'all')}</td></tr>`}).join('')+'</tbody>';}
  /* landmarks */
  const regs=[['Head and neck','#f5c518',/Sellion|Infraorbitale|Supramenton|Tragion|Gonion|Nuchale|Cervicale/],
   ['Arms and hands','#e8251a',/Acromion|Axilla|Styloid|Olecranon|Humeral|Radiale|Metacarpal|Dactylion/],
@@ -170,7 +185,7 @@ function show(F,R){
    P.map(p=>{const r=regs.find(r=>r[2].test(p[7])),ms=miss(p);return `<tr${ms?' class="miss"':''}><td class="n">${p[0]}</td><td>${esc(p[7])}</td><td><span class="reg" style="background:${r[1]}"></span>${r[0]}</td>${ms?'<td class="n" colspan="3">missing</td>':`<td class="n">${p[4].toFixed(2)}</td><td class="n">${p[5].toFixed(2)}</td><td class="n">${p[6].toFixed(2)}</td>`}<td class="n">${p[3].toFixed(2)}</td><td class="n">${esc(p[1])}</td><td class="n">${esc(p[2])}</td></tr>`}).join('')+'</tbody>';
   $('#lndh').textContent=L.h.join('\n');}
  else{$('#lsub').textContent=`No landmark file for ${NAME}.`;$('#lmt').innerHTML='';$('#lhh').hidden=true;$('#lndh').hidden=true;}
- function render(){kpis();measR();extR();}
+ function render(){kpis();zR();measR();extR();}
  ['in','cm'].forEach(u=>$('#u-'+u).addEventListener('click',()=>{unit=u;$('#u-in').setAttribute('aria-pressed',u==='in');$('#u-cm').setAttribute('aria-pressed',u==='cm');render()}));
  render();$('#nav').hidden=false;$('#main').hidden=false;
 }
