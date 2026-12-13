@@ -146,7 +146,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <h1>CAESAR™ Scan Browser</h1>
 <div style="font-size:12px;color:#8a92a0;margin:-6px 0 8px">by Sandy Ressler</div>
 <label class="btn primary">Add folder…<input id="dir" type="file" webkitdirectory multiple></label>
-<button id="bLepoly" title="List the CAESAR bodies stored on lepoly (my-assets › caesar-bodies). Each one is downloaded only when you click it in the list.">lepoly</button>
+<select id="bLepoly" title="List the CAESAR bodies stored on lepoly (my-assets › caesar-bodies), up to the number chosen. Each one is downloaded only when you click it in the list."><option value="" selected disabled>lepoly ▾</option><option value="100">100</option><option value="250">250</option><option value="500">500</option><option value="1000">1000</option><option value="2000">2000</option><option value="all">all files</option></select>
 <label class="btn">Add files…<input id="files" type="file" multiple accept=".gz,.ply,.lnd,.glb"></label>
 <button id="bClearList" title="Remove all scans from the list and the scene">Clear</button>
 <button id="bSamples" title="60 compressed scans built into this page: 15 men and 15 women across the stature range, each standing (a) and seated (b)">Load sample set</button>
@@ -1632,16 +1632,16 @@ function lepolyFile(a){
         return r.arrayBuffer();}
       throw Error('lepoly took too long to prepare the GLB; try again later');}};
   return f;}
-$('bLepoly').onclick=async()=>{
-  const b=$('bLepoly');b.disabled=true;status('Listing the CAESAR bodies on lepoly…');
+$('bLepoly').onchange=async()=>{   // pick how many to list; "all files" lists the whole collection
+  const b=$('bLepoly'),v=b.value;if(!v)return;b.disabled=true;status('Listing the CAESAR bodies on lepoly…');
   try{
     const r=await fetch(LEPOLY_PROXY+'/list');
     if(!r.ok){let m='HTTP '+r.status;try{const j=await r.json();m=j.error||m;}catch(_){}throw Error(m);}
-    const assets=await r.json();
-    setFiles(assets.map(lepolyFile),{noLoad:true});
-    status(`${assets.length} lepoly bodies listed. Click one in the list to load it.`);
+    const assets=await r.json(),part=v==='all'?assets:assets.slice(0,+v);
+    setFiles(part.map(lepolyFile),{noLoad:true});
+    status(`${part.length} of ${assets.length} lepoly bodies listed. Click one in the list to load it.`);
   }catch(e){status('Could not reach lepoly: '+e.message+(location.protocol==='https:'&&!/github\.io$/.test(location.hostname)?' (lepoly works on the GitHub Pages site and on localhost)':''));}
-  finally{b.disabled=false;}
+  finally{b.disabled=false;b.value='';}
 };
 $('msgSamples').onclick=e=>{e.preventDefault();loadSamples();};
 $('bAddAll').onclick=addAllShown;
