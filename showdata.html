@@ -56,7 +56,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px}footer p{max-width:80
 </div></header>
 <nav class="sec" id="nav" hidden><div class="wrap">
 <a href="#profile">Profile</a><a href="#measurements">Manual measurements</a><a href="#extracted">Scan-extracted</a><a href="#landmarks">Landmarks</a><a href="#notes">Notes</a>
-<div class="units" role="group" aria-label="Units"><button id="u-in" aria-pressed="true">in</button><button id="u-cm" aria-pressed="false">cm</button></div>
+<div class="units" role="group" aria-label="Units"><button id="u-in" aria-pressed="false">in</button><button id="u-cm" aria-pressed="true">cm</button></div>
 </div></nav>
 <main id="main" hidden>
 <section id="profile"><div class="wrap">
@@ -112,7 +112,7 @@ function show(F,R,ZD){
  const get=(fields,row,k)=>{const i=fields.indexOf(k);return i<0||!row?undefined:row[i];};
  const dem=(...ks)=>{for(const k of ks){const v=get(F.dem||[],R.d,k);if(v!==undefined)return v;}},meas=k=>get(F.meas||[],R.m,k);
  const seated=T==='b',L=R['l'+T],ext=seated?R.s:R.e,EF=seated?F.seat:F.ext;
- let unit='in';
+ let unit='cm';
  const isLen=n=>/\(in\)/.test(n),clean=n=>n.replace(/\s*\((in|lbs)\)\s*$/,'');
  const fmt=(n,v)=>{if(v==null||v==='')return '';if(/\(lbs\)/.test(n))return unit==='in'?v.toFixed(0)+' lb':(v*0.45359237).toFixed(1)+' kg';
   if(isLen(n))return unit==='in'?v.toFixed(2)+' in':(v*2.54).toFixed(1)+' cm';return String(v)};
