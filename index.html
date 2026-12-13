@@ -864,9 +864,10 @@ renderer.domElement.addEventListener('pointerup',e=>{
   if(e.button!==0)return;
   const m=pick(e);if(m){togglePin(m.id);$('tip').style.display='none';return;}
   const b=pickBody(e);
-  if(b){if(!camBack)camBack={p:cam.position.clone(),t:ctl.target.clone()};camTo(()=>clearViewOf(b));}   // clicked a body: glide to a front view of it, swung to one side if others are in the way
-  else if(camBack){const B=camBack;camBack=null;camTo(()=>{cam.position.copy(B.p);ctl.target.copy(B.t);ctl.update();});}   // clicked empty space: glide back to the view before the first body click
+  if(b){focusBody=b;if(!camBack)camBack={p:cam.position.clone(),t:ctl.target.clone()};camTo(()=>clearViewOf(b));}   // clicked a body: glide to a front view of it, swung to one side if others are in the way
+  else if(camBack){focusBody=null;const B=camBack;camBack=null;camTo(()=>{cam.position.copy(B.p);ctl.target.copy(B.t);ctl.update();});}   // clicked empty space: glide back to the view before the first body click
 });
+let focusBody=null;   // the body last clicked into view in the scene; Single mode keeps it when switching from Multi or Compare
 let camBack=null;   // the view to return to (saved at the first body click; cleared by Fit all and the view buttons)
 function pickBody(e){   // the body whose scan surface is under the pointer, if any
   const r=renderer.domElement.getBoundingClientRect();
@@ -1206,7 +1207,7 @@ function setModeBase(m){
     if(!bodies.length)status('Compare mode: click a scan for A, then one for B');}
   else if(m==='multi'){cmp=[null,null]; // keep the body that is showing as the first one in the lineup
     if(bodies.length){layout(true);}else status('Multi mode: click scans in the list to add them to the scene');}
-  else{cmp=[null,null];const keep=bodies[0];bodies.slice(1).forEach(disposeBody);bodies=keep?[keep]:[];loading.clear();
+  else{cmp=[null,null];const keep=(focusBody&&bodies.includes(focusBody))?focusBody:bodies[0];bodies.slice(1).forEach(x=>{if(x!==keep)disposeBody(x);});bodies=keep?[keep]:[];loading.clear();
     layout(false);rebuildPins();first=true;if(keep){cur=shown.indexOf(keep.file);fit();first=false;}else if(cur>=0)load(cur);}
   applyMaterials();renderList();updateHeader();
 }
