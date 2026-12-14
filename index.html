@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#1b1d22;color:#ddd;font:13px system-ui
 #ui b{color:#fff;font-size:14px}
 button,label.btn{background:#333843;color:#ddd;border:1px solid #4a505c;border-radius:5px;padding:3px 8px;margin:2px 2px 0 0;cursor:pointer;font:inherit;display:inline-block}
 button.on{background:#4f7cff;border-color:#4f7cff;color:#fff}
-#bShowAll:disabled,#bShowData:disabled{opacity:.45;cursor:default}
+#bShowAll:disabled,#bShowData:disabled,#bSelAll:disabled,#bDeselAll:disabled{opacity:.45;cursor:default}
 #sdOverlay{position:fixed;inset:24px;z-index:50;display:flex;flex-direction:column;background:#101214;border:1px solid #3a4148;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden}#sdOverlay[hidden]{display:none}
 #sdOverlay .sdBar{display:flex;gap:14px;align-items:center;padding:6px 10px;background:#1b1f24;color:#eef1f3;font-size:14px}#sdOverlay .sdBar span{flex:1;font-weight:600}#sdOverlay .sdBar a{color:#9cc3ff}#sdOverlay iframe{flex:1;border:0;width:100%;background:#fff}
 #demoCard{position:absolute;left:10px;top:10px;z-index:6;background:rgba(20,22,26,.88);border:1px solid #3a3f4a;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;color:#cfd5e0;max-height:calc(100% - 80px);overflow-y:auto;max-width:300px}#demoCard[hidden]{display:none}#demoCard b.h{display:block;color:#fff;font-size:13px;margin:-8px -10px 4px;padding:8px 10px 4px;cursor:move;user-select:none;touch-action:none}#demoCard b.h::after{content:'⠿';float:right;color:#6b7280;margin-left:8px}#demoCard table{border-collapse:collapse}#demoCard td{padding:1px 0;vertical-align:top}#demoCard td:first-child{color:#8a92a0;padding-right:10px;white-space:nowrap}#demoCard tr.sz td{padding-top:6px}body.flipMode #demoCard{display:none!important}
@@ -152,6 +152,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <button id="bSamples" title="60 compressed scans built into this page: 15 men and 15 women across the stature range, each standing (a) and seated (b)">Load sample set</button>
 <div style="margin-top:4px">Show: <button class="kind on" data-k="all">All</button><button class="kind" data-k="ply">PLY</button><button class="kind" data-k="glb">GLB</button></div>
 <div class="multi-only compare-also" hidden style="margin-top:4px">Name tags: <button id="bNames" class="on" title="Show or hide the name tag under each body (N)">viewNames</button></div>
+<div style="margin-top:4px"><button id="bSelAll" title="Multi mode: select every scan in the list (as filtered), adding them to the scene, up to the body limit">selectAll</button><button id="bDeselAll" title="Multi mode: unselect every scan in the list, removing them all from the scene">deselectAll</button></div>
 <div><button id="bDownload" disabled style="margin-top:4px" title="Select a scan in the list first">Download 1st selected</button><span class="single-only"> <button id="bRepair" disabled title="Builds a watertight copy of the body shown: only the holes get new triangles; the scan surface, colours and landmarks are kept as they are. The copy is added to the list with R on its name, ready to download; the original is not changed. Then opens Compare: original as A, repaired as B.">Repair</button></span></div>
 <input id="filter" placeholder="Filter (e.g. 03)">
 <div id="count">No folder chosen</div>
@@ -642,7 +643,9 @@ function updDemo(){const c=$('demoCard');if(!c)return;
       rows.push(`<tr${isSize&&first?' class="sz"':''}><td>${esc(f)}</td><td>${v?esc(v):'—'}</td></tr>`);if(isSize)first=false;});
     h+=`<table>${rows.join('')}</table>`;}
   c.innerHTML=h;c.hidden=false;}
-function updSD(){const sd=$('bShowData');if(sd)sd.disabled=mode!=='single'||ranger;}
+function updSD(){const sd=$('bShowData');if(sd)sd.disabled=mode!=='single'||ranger;
+  for(const id of ['bSelAll','bDeselAll']){const x=$(id);if(x)x.disabled=mode!=='multi';}}
+$('bSelAll').onclick=addAllShown;$('bDeselAll').onclick=clearScene;
 $('bShowData').onclick=()=>{const b=bodies[0];if(!b){status('Load a body first.');return;}
   const m=b.file.name.match(/^(csr|nl)_?(\d+)([ab])/i);
   if(!m){status('showData works for CAESAR csr and nl scans only.');return;}
