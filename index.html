@@ -181,7 +181,7 @@ Landmarks: <button id="bLm" class="on">Show</button><button id="bXray">X-ray</bu
 <section class="pnl" data-p="layout">
 <div id="layNote" class="keys" hidden></div>
 <span class="multi-only" hidden>Layout: <button class="arr on" data-a="wall">Wall</button><button class="arr" data-a="cube">Cube</button><button class="arr" data-a="line">Line</button><button class="arr" data-a="floor" title="All bodies standing on the floor in rows, one behind another">Floor</button><button class="arr" data-a="sorted" title="A grid sorted by the first two filter measurements: left to right by the first, and within each column bottom to top (or front to back) by the second, with axes">Sorted</button>
-<span id="sortRow" hidden><br>Sorted on: <label style="cursor:pointer"><input type="radio" name="sortPl" value="wall" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Wall</label> <label style="cursor:pointer"><input type="radio" name="sortPl" value="floor" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Floor</label><br><label style="white-space:nowrap" title="Measurement that splits the bodies into columns, lowest on the left">X (across): <select id="sortX" style="display:inline-block;width:auto;max-width:170px"></select></label><br><label style="white-space:nowrap" title="Measurement that sorts each column, lowest at the bottom (Wall) or the front (Floor)">Y (up / back): <select id="sortY" style="display:inline-block;width:auto;max-width:150px"></select></label><br><span id="sortInfo" class="keys" style="display:block;margin:2px 0"></span></span><span id="cubeOutRow" hidden><br>Cube outline: <label style="cursor:pointer"><input type="radio" name="cubeOut" value="on" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="cubeOut" value="off" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label></span></span>
+<span id="sortRow" hidden><br>Sorted on: <label style="cursor:pointer"><input type="radio" name="sortPl" value="wall" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Wall</label> <label style="cursor:pointer"><input type="radio" name="sortPl" value="floor" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Floor</label> <label style="cursor:pointer" title="A cube of bodies sorted on three measurements: X across, Y up and Z going back"><input type="radio" name="sortPl" value="cube" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Cube</label><br><label style="white-space:nowrap" title="Measurement that splits the bodies into columns, lowest on the left">X (across): <select id="sortX" style="display:inline-block;width:auto;max-width:170px"></select></label><br><label style="white-space:nowrap" title="Measurement that sorts each column, lowest at the bottom (Wall) or the front (Floor)">Y (up / back): <select id="sortY" style="display:inline-block;width:auto;max-width:150px"></select></label><br><span id="sortZRow" hidden><label style="white-space:nowrap" title="Cube only: measurement that orders the bodies from front (low) to back (high)">Z (back): <select id="sortZ" style="display:inline-block;width:auto;max-width:170px"></select></label><br></span><span id="sortInfo" class="keys" style="display:block;margin:2px 0"></span></span><span id="cubeOutRow" hidden><br>Cube outline: <label style="cursor:pointer"><input type="radio" name="cubeOut" value="on" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="cubeOut" value="off" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label></span></span>
 <div class="compare-only" hidden>
 <div style="margin-top:6px">Position: <button class="carr on" data-c="over">Superimposed</button><button class="carr" data-c="side">Side by side</button></div>
 <div title="Distance between the two bodies' centres; 0 = fully overlapping" style="margin-top:4px;font-size:12px">Separation <span id="cSepV" style="float:right;color:#cfd5e0;font-variant-numeric:tabular-nums">0 cm</span>
@@ -431,11 +431,11 @@ let gridInfo=null;
 const ANIM_S=0.8;   // seconds for body and camera transitions
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 // ---------- Sorted layout: the two measures, and axes with values and labels ----------
-let sortSel=[-1,-1];   // X and Y measurements of the Sorted layout (Layout panel); -1 until the measurement list is loaded
-function sortMeasures(){return [0,1].map(k=>sortSel[k]>=0?sortSel[k]:MEAS.indexOf(DEFAULTS[k]));}
+let sortSel=[-1,-1,-1];   // X and Y measurements of the Sorted layout (Layout panel); -1 until the measurement list is loaded
+function sortMeasures(){return [0,1,2].map(k=>sortSel[k]>=0?sortSel[k]:MEAS.indexOf(DEFAULTS[k]));}
 function initSortSelects(){
   const opts=MEAS.map((m,i)=>`<option value="${i}">${shortName(m)}${isLbs(i)?' (lb)':''}</option>`).join('');
-  ['sortX','sortY'].forEach((id,k)=>{const el=$(id);el.innerHTML=opts;sortSel[k]=MEAS.indexOf(DEFAULTS[k]);el.value=sortSel[k];
+  ['sortX','sortY','sortZ'].forEach((id,k)=>{const el=$(id);el.innerHTML=opts;sortSel[k]=MEAS.indexOf(DEFAULTS[k]);el.value=sortSel[k];
     el.onchange=()=>{sortSel[k]=+el.value;layout(true);};});}
 const sv=(mi,v)=>v===Infinity||v===null?'no value':isLbs(mi)?`${v.toFixed(0)} lb`:`${v.toFixed(1)}″`;
 const sortAxes=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x9aa3b2}));sortAxes.visible=false;scene.add(sortAxes);
@@ -469,6 +469,27 @@ function buildSortAxes(C,m1,m2,{fl,sx,sy,sz,cols,rows}){
     sortLabel(`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya,zf+0.1),'t','translate(-50%,26px)');
     sortLabel(`${shortName(MEAS[m2])} →   low to high going back, within each column`,new THREE.Vector3(xl,ya,zb-0.2),'t','translate(-20%,-140%)');
   }
+  sortAxes.geometry.dispose();sortAxes.geometry=new THREE.BufferGeometry();sortAxes.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+  sortAxes.visible=true;
+}
+function buildSortCube(X,m1,m2,m3,{k,sp,base,layers}){
+  clearSortAxes();
+  const val=(b,mi)=>measOf(b.file,mi),rng=(vs,mi)=>{vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
+  const all=X.flat(2);for(const b of all)b.sortTxt=`${sv(m2,val(b,m2))} · ${sv(m3,val(b,m3))}`;
+  const P=[],seg=(a,b)=>P.push(...a,...b),h=k*sp/2,x0=-h-0.15,y0=base,zf=h+0.15,zb=-h-0.15,yt=base+k*sp,step=Math.ceil(k/12);
+  // X along the front bottom edge, Z along the left bottom edge going back, Y up the front left corner
+  seg([x0,y0,zf],[h+0.4,y0,zf]);seg([h+0.4,y0,zf],[h+0.25,y0,zf+0.08]);seg([h+0.4,y0,zf],[h+0.25,y0,zf-0.08]);
+  seg([x0,y0,zf],[x0,y0,zb-0.3]);seg([x0,y0,zb-0.3],[x0-0.08,y0,zb-0.15]);seg([x0,y0,zb-0.3],[x0+0.08,y0,zb-0.15]);
+  seg([x0,y0,zf],[x0,yt+0.3,zf]);seg([x0,yt+0.3,zf],[x0-0.07,yt+0.15,zf]);seg([x0,yt+0.3,zf],[x0+0.07,yt+0.15,zf]);
+  X.forEach((sl,c)=>{const x=(c-(k-1)/2)*sp;seg([x,y0,zf],[x,y0,zf+0.1]);
+    if(c%step===0||c===k-1)sortLabel(rng(sl.flat().map(b=>val(b,m1)),m1),new THREE.Vector3(x,y0,zf+0.1),'','translate(-50%,4px)');});
+  for(let d=0;d<k;d++){const z=((k-1)/2-d)*sp;seg([x0,y0,z],[x0-0.1,y0,z]);
+    if(d%step===0||d===k-1)sortLabel(rng(X.flatMap(sl=>sl[d]||[]).map(b=>val(b,m3)),m3),new THREE.Vector3(x0-0.1,y0,z),'','translate(calc(-100% - 4px),-50%)');}
+  for(let l=0;l<layers;l++){const y=base+(l+0.5)*sp;seg([x0,y,zf],[x0-0.1,y,zf]);
+    if(l%step===0||l===layers-1)sortLabel(rng(X.flatMap(sl=>sl.map(row=>row[l]).filter(Boolean)).map(b=>val(b,m2)),m2),new THREE.Vector3(x0-0.1,y,zf),'','translate(calc(-100% - 4px),-50%)');}
+  sortLabel(`X: ${shortName(MEAS[m1])} →   low to high`,new THREE.Vector3(0,y0,zf+0.1),'t','translate(-50%,26px)');
+  sortLabel(`Y: ${shortName(MEAS[m2])} ↑   low to high`,new THREE.Vector3(x0,yt+0.3,zf),'t','translate(-10%,-130%)');
+  sortLabel(`Z: ${shortName(MEAS[m3])} →   low to high going back`,new THREE.Vector3(x0,y0,zb-0.3),'t','translate(-20%,-140%)');
   sortAxes.geometry.dispose();sortAxes.geometry=new THREE.BufferGeometry();sortAxes.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
   sortAxes.visible=true;
 }
@@ -527,6 +548,20 @@ function layout(refit,animate=true){
       const S=k*sp,base=-0.04-(sp-ch+0.45)/2;   // floor sits just below the bottom layer's feet
       cubeOutline.scale.set(S,S,S);cubeOutline.position.set(0,base+S/2,0);
       gridInfo={type:'cube',w:S,h:S,d:S,cy:base+S/2,cols:k,rows:layers,depth:k};   // frame the whole cube
+    }else if(arrange==='sorted'&&sortPlane==='cube'){
+      // sorted cube: k slabs of equal count by X (left → right); each slab split into k rows by Z (front → back);
+      // each row stacked by Y (bottom → top). Scans with no value go last.
+      const [m1,m2,m3]=sortMeasures(),key=(b,mi)=>{const v=measOf(b.file,mi);return v===null?Infinity:v;},cmp1=(a,b)=>a<b?-1:a>b?1:0;
+      const k=Math.ceil(Math.cbrt(n)-1e-9),sp=Math.max(cw,ch,Math.max(...vis.map(b=>b.depth))+0.4);
+      const by=(arr,...ms)=>[...arr].sort((a,b)=>{for(const m of ms){const c=cmp1(key(a,m),key(b,m));if(c)return c;}return 0;});
+      const split=(arr,parts)=>{const out=[],per=Math.ceil(arr.length/parts);for(let i=0;i<parts;i++)out.push(arr.slice(i*per,(i+1)*per));return out;};
+      const X=split(by(vis,m1,m3,m2),k).map(sl=>split(by(sl,m3,m2,m1),k).map(row=>by(row,m2,m3,m1)));
+      let layers=1;X.forEach((sl,c)=>sl.forEach((row,d)=>row.forEach((b,l)=>{layers=Math.max(layers,l+1);
+        b.outer.position.set((c-(k-1)/2)*sp,l*sp,((k-1)/2-d)*sp);})));
+      const S=k*sp,base=-0.04-(sp-ch+0.45)/2;
+      cubeOutline.scale.set(S,S,S);cubeOutline.position.set(0,base+S/2,0);
+      gridInfo={type:'cube',sorted:true,w:S+1,h:S,d:S+1,cy:base+S/2,cols:k,rows:layers,depth:k};
+      buildSortCube(X,m1,m2,m3,{k,sp,base,layers});
     }else if(arrange==='sorted'){
       // ranked grid: columns are equal-count groups by measure 1 (low → high, left → right); each column is then
       // sorted by measure 2 (low → high, upward on the wall, front → back on the floor). Scans with no value go last.
@@ -558,7 +593,8 @@ function layout(refit,animate=true){
   $('cubeOutRow').hidden=!(mode==='multi'&&arrange==='cube');
   $('sortRow').hidden=!(mode==='multi'&&arrange==='sorted');
   if(!(gridInfo&&gridInfo.sorted))clearSortAxes();
-  {const [m1,m2]=sortMeasures();$('sortInfo').textContent=`Across: ${m1>=0?shortName(MEAS[m1]):'—'} · ${sortPlane==='floor'?'Back':'Up'}: ${m2>=0?shortName(MEAS[m2]):'—'} `;}
+  {const [m1,m2,m3]=sortMeasures(),nm=m=>m>=0?shortName(MEAS[m]):'—';$('sortZRow').hidden=sortPlane!=='cube';
+   $('sortInfo').textContent=sortPlane==='cube'?`Across: ${nm(m1)} · Up: ${nm(m2)} · Back: ${nm(m3)}`:`Across: ${nm(m1)} · ${sortPlane==='floor'?'Back':'Up'}: ${nm(m2)}`;}
   for(const b of bodies){const t=showName(b.file.name)+(gridInfo&&gridInfo.sorted&&b.sortTxt?'\n'+b.sortTxt:'');if(mode==='multi'&&b.tag.textContent!==t)b.tag.textContent=t;}   // sorted: the 2nd measure's value on a second line
   // start each body that was already on screen from its old spot and let animateBodies() move it
   for(const b of bodies){
@@ -698,7 +734,7 @@ function updateHeader(){
     $('lmInfo').textContent=lmCount()?`${lmCount()} landmarks — click one to pin it on both bodies`:'';}
   else{const vb=visBodies(),tri=vb.reduce((s,b)=>s+b.nt,0);
     $('name').textContent=vb.length===bodies.length?`${bodies.length} bodies`:`${vb.length} of ${bodies.length} bodies shown (measurement filters)`;
-    $('stats').textContent=!gridInfo?'No bodies pass the measurement filters — widen a range or turn a filter off':`${(tri/1e6).toFixed(1)} M triangles · ${gridInfo.type==='cube'?`${gridInfo.cols}×${gridInfo.depth}×${gridInfo.rows} cube`:gridInfo.sorted?`${gridInfo.cols}×${gridInfo.rows} sorted ${sortPlane}`:gridInfo.type==='floor'?`${gridInfo.cols}×${gridInfo.rows} floor`:gridInfo.type==='line'?`line of ${gridInfo.cols}`:`${gridInfo.cols}×${gridInfo.rows} wall`} · click list entries to add/remove`;
+    $('stats').textContent=!gridInfo?'No bodies pass the measurement filters — widen a range or turn a filter off':`${(tri/1e6).toFixed(1)} M triangles · ${gridInfo.type==='cube'?`${gridInfo.cols}×${gridInfo.depth}×${gridInfo.rows} ${gridInfo.sorted?'sorted ':''}cube`:gridInfo.sorted?`${gridInfo.cols}×${gridInfo.rows} sorted ${sortPlane}`:gridInfo.type==='floor'?`${gridInfo.cols}×${gridInfo.rows} floor`:gridInfo.type==='line'?`line of ${gridInfo.cols}`:`${gridInfo.cols}×${gridInfo.rows} wall`} · click list entries to add/remove`;
     $('lmInfo').textContent=`${lmCount()} landmarks — click one to pin that landmark on every body`;}
   $('legend').innerHTML=lmCount()?REGION.map(r=>`<span style="background:#${r[1].toString(16).padStart(6,'0')}"></span>${r[0]}`).join(' '):'';
   document.querySelectorAll('.single-only').forEach(e=>e.hidden=mode!=='single');updSD();
