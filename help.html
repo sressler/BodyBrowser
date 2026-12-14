@@ -53,11 +53,11 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 </nav>
 
 <h2 id="start">1. Getting started</h2>
-<p><b>When the page opens</b> it loads the built-in sample set (60 scans) into <b>Multi</b> mode with the <b>Cube</b> layout and fog turned on. The bodies appear one after another as they download. Use <span class="btn">Clear scene</span> and <span class="btn">Clear</span> to start fresh with your own folders.</p>
+<p><b>When the page opens</b> it loads the built-in sample set (60 scans) into <b>Multi</b> mode with the <b>Cube</b> layout and fog turned on. The bodies appear one after another as they download. Use <span class="btn">deselectAll</span> and <span class="btn">Clear</span> (Scans panel) to start fresh with your own folders.</p>
 <figure><img data-b64="help/1_cube.txt" alt="The 60 sample scans arranged in a cube in Multi mode" loading="lazy"><figcaption>The 60 built-in sample scans in Multi mode, Cube layout, with fog. The rail on the left has the Scans panel open; the mode bar is at the top of the view and the body bar along the bottom (section 1a).</figcaption></figure>
 <h3>Loading buttons (Scans panel)</h3>
 <table>
-<tr><td><span class="btn p">Add folder…</span></td><td>Pick any folder (if you have the body files locally), e.g. a folder of scans or the folder that holds several of them. Every <code>.glb</code> in that folder <b>and all its subfolders</b> is added to the list; other files (<code>.ply.gz</code>, <code>.lnd</code>, <code>.txt</code>, hidden <code>._</code> files) are ignored. In Single mode the first new scan opens; in Multi mode use <span class="btn">Add all shown</span> to put the listed scans in the scene.</td></tr>
+<tr><td><span class="btn p">Add folder…</span></td><td>Pick any folder (if you have the body files locally), e.g. a folder of scans or the folder that holds several of them. Every <code>.glb</code> in that folder <b>and all its subfolders</b> is added to the list; other files (<code>.ply.gz</code>, <code>.lnd</code>, <code>.txt</code>, hidden <code>._</code> files) are ignored. In Single mode the first new scan opens; in Multi mode use <span class="btn">selectAll</span> to put the listed scans in the scene.</td></tr>
 <tr><td><span class="btn">lepoly</span></td><td>List the scans in the <b>CAESAR bodies</b> collection on lepoly (my-assets › caesar-bodies). Nothing is loaded yet: the list shows <i>lepoly</i> where the size would be. Click a scan in the list to download its GLB from lepoly and open it. If lepoly still has to prepare the GLB, the status line shows a wait message until it is ready. Works on the GitHub Pages site and on localhost.</td></tr>
 <tr><td><span class="btn">Add files…</span></td><td>Add individual <code>.glb</code>, <code>.ply.gz</code> or <code>.lnd</code> files. You can also drag files onto the 3D view.</td></tr>
 <tr><td><span class="btn">Clear</span></td><td>Empty the list and remove every body from the scene.</td></tr>
@@ -80,7 +80,7 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 <tr><td><b>Filters</b></td><td>Sex, Set and the three measurement filters, with the number of files listed (section 8); below them, the two tape measures (section 7a).</td></tr>
 <tr><td><b>View</b></td><td>Front/Side/Back/Top, Auto-rotate, Fit all, Tour, Fog, Demographics On/Off and showData (Single mode), and a reminder of the flying keys (section 6).</td></tr>
 <tr><td><b>Landmarks</b></td><td>Show, X-ray, Clear labels, ShowAll, the callout distance, the sphere size and the region colours (section 7).</td></tr>
-<tr><td><b>Layout</b></td><td>The settings for the current mode: in Multi, Wall/Cube/Line/Floor/Sorted, Cube outline, Sorted on, Body limit, Add all shown and Clear scene (section 4); in Compare, Position, Separation and the A and B slots (section 5). In Single and Ranger it says where their controls are.</td></tr>
+<tr><td><b>Layout</b></td><td>The settings for the current mode: in Multi, Wall/Cube/Line/Floor/Sorted, Cube outline, Sorted on and the Sorted X and Y measurements (section 4); in Compare, Position, Separation and the A and B slots (section 5). In Single and Ranger it says where their controls are.</td></tr>
 <tr><td><b>Help</b></td><td>Opens this page.</td></tr>
 </table>
 
@@ -94,7 +94,7 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 <li>The measurement and sex filters (section 8) also narrow the list.</li>
 <li><span class="btn">Download 1st selected</span> (in the Scans panel, below the Show buttons) saves the first selected scan in the list: the one shown in Single mode, the first body in the scene in Multi mode, or the first of A/B in Compare mode. In the Claude artifact viewer the file arrives inside a .zip; on the hosted website it downloads as is.</li>
 <li><b>Shift-click</b> (Multi mode): click one scan, then shift-click another to add every scan between them, as in the Finder. To remove a range, click a scan that is in the scene (which removes it), then shift-click another: every scan between them is removed.</li>
-<li>If a click can't add a body, an orange notice at the top of the 3D view says why: the Body limit is reached (raise the slider or remove some bodies), or the body was added but is hidden by the filters.</li>
+<li>If a click can't add a body, an orange notice at the top of the 3D view says why: the body was added but is hidden by the filters.</li>
 </ul>
 
 <h2 id="single">3. Single mode</h2>
@@ -125,20 +125,20 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 </ul>
 
 <h2 id="multi">4. Multi mode</h2>
-<p>Many bodies at once, up to the <b>Body limit</b>. Clicking a list entry <b>adds</b> that body to the scene; clicking it again <b>removes</b> it. Bodies in the scene are highlighted in the list. Every body is turned to face the front, using its landmarks, and has a name tag underneath.</p>
-<p>The Multi settings are in the <b>Layout</b> panel. <b>Body limit</b> slider (10 to 9,000, default 2,000): the most bodies the scene may hold. It takes effect at once, also during a load in progress; lowering it does not remove bodies already loaded. It resets to 2,000 when the page reloads. Each full-resolution scan uses a lot of memory, so use the light scans (section 12) for large scenes.</p>
+<p>Many bodies at once. Clicking a list entry <b>adds</b> that body to the scene; clicking it again <b>removes</b> it. Bodies in the scene are highlighted in the list. Every body is turned to face the front, using its landmarks, and has a name tag underneath.</p>
+<p>The Multi settings are in the <b>Layout</b> panel. There is no limit on the number of bodies in the scene; each full-resolution scan uses a lot of memory, so use the light scans (section 12) for large scenes.</p>
 <table>
 <tr><th>Layout</th><th>Arrangement</th></tr>
 <tr><td><span class="btn">Wall</span></td><td>A grid of rows stacked upward and columns side by side, starting top-left. The number of columns follows the window's shape.</td></tr>
 <tr><td><span class="btn">Cube</span></td><td>A 3D lattice with equal spacing in all three directions (27 bodies → 3×3×3). The camera starts at a three-quarter view from above. Fly inside with WASD. <b>Cube outline: On / Off</b> shows or hides a gray wireframe of the cube the bodies sit in. Fog helps show depth here.</td></tr>
 <tr><td><span class="btn">Line</span></td><td>One horizontal row. Each body gets exactly its own width plus a 15 cm gap, so neighbors never touch.</td></tr>
 <tr><td><span class="btn">Floor</span></td><td>All bodies standing on the floor in rows, one row behind another (60 bodies → 10×6), first body at the back left. A floor grid is drawn under the whole layout, and the camera starts in front and above so the rows behind show over the ones in front. Fog helps show depth here.</td></tr>
-<tr><td><span class="btn">Sorted</span></td><td>A grid sorted by the measurements chosen in the <b>first two filters</b> (Filters panel; Stature and Weight unless you change them; the filters need not be ticked). The bodies are split into equal-count columns by the first measurement, lowest on the left; each column is then sorted by the second measurement, lowest at the bottom. <b>Sorted on: Wall / Floor</b> stands the grid up like Wall, or lays it on the floor like Floor, with the second measurement running from front to back. Axes are drawn along the bottom and the left side: each column is labelled with its range of the first measurement, each row with the range of the second measurement across the columns, and each name tag shows the body's value of the second measurement. Choosing other measurements in the first two filters re-sorts the grid; scans with no value go last.</td></tr>
+<tr><td><span class="btn">Sorted</span></td><td>A grid sorted by two measurements chosen in the Layout panel: <b>X (across)</b> and <b>Y (up / back)</b> (Stature and Weight to start). The bodies are split into equal-count columns by the X measurement, lowest on the left; each column is then sorted by the Y measurement, lowest at the bottom. <b>Sorted on: Wall / Floor</b> stands the grid up like Wall, or lays it on the floor like Floor, with the Y measurement running from front to back. Axes are drawn along the bottom and the left side: each column is labelled with its range of the X measurement, each row with the range of the Y measurement across the columns, and each name tag shows the body's value of the Y measurement. Choosing other measurements in the first two filters re-sorts the grid; scans with no value go last.</td></tr>
 </table>
 <figure><img data-b64="help/6_floor.txt" alt="The 60 sample scans standing in rows on the floor in Multi mode" loading="lazy"><figcaption>The 60 built-in sample scans in the Floor layout (10×6), with fog: rows one behind another, first body at the back left.</figcaption></figure>
 <ul>
-<li><span class="btn">Add all shown</span> adds every scan currently in the list (after filters). Use the filters first to choose a group.</li>
-<li><span class="btn">Clear scene</span> removes all bodies but keeps the list.</li>
+<li><span class="btn">selectAll</span> (Scans panel) adds every scan currently in the list (after filters). Use the filters first to choose a group.</li>
+<li><span class="btn">deselectAll</span> (Scans panel) removes all bodies but keeps the list.</li>
 <li>Bodies that stop passing a filter are hidden, and the layout closes up the gaps. Press <span class="btn">Fit all</span> afterwards to centre what is left.</li>
 </ul>
 <h3>Click a body to look at it</h3>
@@ -210,7 +210,7 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 <tr><td><span class="btn">Fog</span> + slider</td><td>Fade farther bodies into the background (distance fog). The slider sets the strength; the fog follows the camera, so whatever is nearest stays clear.</td></tr>
 <tr><td>Demographics: On / Off</td><td>Show or hide the demographics card in Single mode (section 3).</td></tr>
 <tr><td>Data: showData</td><td>Open a page with all the data for the body shown (Single mode; section 3).</td></tr>
-<tr><td><span class="btn">selectAll</span> / <span class="btn">deselectAll</span></td><td>In the <b>Scans</b> panel, Multi mode: select every scan in the list as filtered (adding them all to the scene, up to the body limit), or unselect them all (clearing the scene). Greyed out in the other modes.</td></tr>
+<tr><td><span class="btn">selectAll</span> / <span class="btn">deselectAll</span></td><td>In the <b>Scans</b> panel, Multi mode: select every scan in the list as filtered (adding them all to the scene), or unselect them all (clearing the scene). Greyed out in the other modes.</td></tr>
 <tr><td><span class="btn">viewNames</span></td><td>In the <b>Scans</b> panel: show or hide the file-name tags under the bodies (Multi and Compare). Key <kbd>N</kbd>.</td></tr>
 <tr><td>Rail buttons · <span class="btn">✕</span></td><td>Open a panel; click the open one again, or ✕, to close it so the 3D view fills the window beside the rail.</td></tr>
 </table>
@@ -292,7 +292,7 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 <ul>
 <li><b>Memory:</b> a full-resolution scan is 150–210 thousand vertices and about 400 thousand triangles, roughly 7–10 MB of graphics memory plus as much again in the page. A browser tab runs out of memory somewhere around 1,500–2,000 full-resolution bodies, and the buttons get slow well before that. Use the light scans (section 12) for big scenes.</li>
 <li><b>Buttons slow to respond during a big load:</b> each new body re-arranges the whole scene. Let the load finish.</li>
-<li><b>Clicks don't add bodies:</b> look for the orange notice at the top of the 3D view: the Body limit may be reached, or the body may be hidden by a filter.</li>
+<li><b>Clicks don't add bodies:</b> look for the orange notice at the top of the 3D view: the body may be hidden by a filter.</li>
 <li><b>"No matching landmark file":</b> add the folder that contains <code>landmarks/</code> (e.g. pick <code>a2</code> rather than <code>a2/scans</code>), or use the GLB version.</li>
 <li><b>A scan disappears from the list:</b> check the Show buttons, the filter box, and the sex and measurement filters.</li>
 <li><b>Odd gaps in Line layout:</b> stray scanner specks near the feet or stool count toward a body's width.</li>
@@ -303,7 +303,6 @@ figure{margin:16px 0}figure img{display:block;width:100%;height:auto;border:1px 
 <p>If you have the body files locally, the folders <code>gltflightA</code> (4,391 <i>a</i> scans) and <code>gltflightB</code> (3,977 <i>b</i> scans) hold light copies of the GLB scans, named with a trailing <code>C</code> (e.g. <code>csr0001aC.glb</code>). They were made with <code>gltfpack -si 0.1 -kn -ke -noq</code>: about 10% of the triangles, colors kept, all landmarks kept with their names and numbers, and plain (unquantized) coordinates. Each is about a tenth of the size and memory of the original, and at normal viewing distance they look almost the same.</p>
 <ul>
 <li>Load them with <span class="btn">Add folder…</span> (section 1). Names ending in <code>C</code> or <code>CC</code> are recognized, so their measurements and sex are matched.</li>
-<li>Raise the <b>Body limit</b> slider before loading to have all of a set in the scene (e.g. 4,500 for all A, 9,000 for A and B).</li>
 <li>Use the original <code>gltf</code> folders when you need full detail, for example close-ups or tape measures on a single body.</li>
 </ul>
 <p style="margin-top:36px"><a href="index.html">← Back to the browser</a></p>

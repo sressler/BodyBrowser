@@ -152,7 +152,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <button id="bSamples" title="60 compressed scans built into this page: 15 men and 15 women across the stature range, each standing (a) and seated (b)">Load sample set</button>
 <div style="margin-top:4px">Show: <button class="kind on" data-k="all">All</button><button class="kind" data-k="ply">PLY</button><button class="kind" data-k="glb">GLB</button></div>
 <div class="multi-only compare-also" hidden style="margin-top:4px">Name tags: <button id="bNames" class="on" title="Show or hide the name tag under each body (N)">viewNames</button></div>
-<div style="margin-top:4px"><button id="bSelAll" title="Multi mode: select every scan in the list (as filtered), adding them to the scene, up to the body limit">selectAll</button><button id="bDeselAll" title="Multi mode: unselect every scan in the list, removing them all from the scene">deselectAll</button></div>
+<div style="margin-top:4px"><button id="bSelAll" title="Multi mode: select every scan in the list (as filtered), adding them to the scene">selectAll</button><button id="bDeselAll" title="Multi mode: unselect every scan in the list, removing them all from the scene">deselectAll</button></div>
 <div><button id="bDownload" disabled style="margin-top:4px" title="Select a scan in the list first">Download 1st selected</button><span class="single-only"> <button id="bRepair" disabled title="Builds a watertight copy of the body shown: only the holes get new triangles; the scan surface, colours and landmarks are kept as they are. The copy is added to the list with R on its name, ready to download; the original is not changed. Then opens Compare: original as A, repaired as B.">Repair</button></span></div>
 <input id="filter" placeholder="Filter (e.g. 03)">
 <div id="count">No folder chosen</div>
@@ -181,7 +181,7 @@ Landmarks: <button id="bLm" class="on">Show</button><button id="bXray">X-ray</bu
 <section class="pnl" data-p="layout">
 <div id="layNote" class="keys" hidden></div>
 <span class="multi-only" hidden>Layout: <button class="arr on" data-a="wall">Wall</button><button class="arr" data-a="cube">Cube</button><button class="arr" data-a="line">Line</button><button class="arr" data-a="floor" title="All bodies standing on the floor in rows, one behind another">Floor</button><button class="arr" data-a="sorted" title="A grid sorted by the first two filter measurements: left to right by the first, and within each column bottom to top (or front to back) by the second, with axes">Sorted</button>
-<span id="sortRow" hidden><br>Sorted on: <label style="cursor:pointer"><input type="radio" name="sortPl" value="wall" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Wall</label> <label style="cursor:pointer"><input type="radio" name="sortPl" value="floor" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Floor</label><br><span id="sortInfo" class="keys" style="display:block;margin:2px 0"></span></span><span id="cubeOutRow" hidden><br>Cube outline: <label style="cursor:pointer"><input type="radio" name="cubeOut" value="on" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="cubeOut" value="off" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label></span><br><span title="Most bodies that can be in the scene at once (each scan uses a lot of memory)" style="white-space:nowrap">Body limit <input type="range" id="bodyLim" min="10" max="9000" step="10" value="2000" style="display:inline-block;width:110px;margin:0 4px;vertical-align:middle"><b id="bodyLimV" style="color:#fff;font-variant-numeric:tabular-nums">2000</b></span><br><button id="bAddAll">Add all shown</button><button id="bClearScene">Clear scene</button></span>
+<span id="sortRow" hidden><br>Sorted on: <label style="cursor:pointer"><input type="radio" name="sortPl" value="wall" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Wall</label> <label style="cursor:pointer"><input type="radio" name="sortPl" value="floor" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Floor</label><br><label style="white-space:nowrap" title="Measurement that splits the bodies into columns, lowest on the left">X (across): <select id="sortX" style="display:inline-block;width:auto;max-width:170px"></select></label><br><label style="white-space:nowrap" title="Measurement that sorts each column, lowest at the bottom (Wall) or the front (Floor)">Y (up / back): <select id="sortY" style="display:inline-block;width:auto;max-width:150px"></select></label><br><span id="sortInfo" class="keys" style="display:block;margin:2px 0"></span></span><span id="cubeOutRow" hidden><br>Cube outline: <label style="cursor:pointer"><input type="radio" name="cubeOut" value="on" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="cubeOut" value="off" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label></span></span>
 <div class="compare-only" hidden>
 <div style="margin-top:6px">Position: <button class="carr on" data-c="over">Superimposed</button><button class="carr" data-c="side">Side by side</button></div>
 <div title="Distance between the two bodies' centres; 0 = fully overlapping" style="margin-top:4px;font-size:12px">Separation <span id="cSepV" style="float:right;color:#cfd5e0;font-variant-numeric:tabular-nums">0 cm</span>
@@ -317,7 +317,6 @@ const discMat=new THREE.MeshBasicMaterial({color:0x2c3039,side:THREE.DoubleSide}
 let ranger=false,cycOn=true,cycTimer=null,cycInfoT=null;
 let useGray=false,first=true,mode='single',showNames=true,arrange='wall',sortPlane='wall';
 let cmp=[null,null],cActive=0,cArr='over',cSep=0,cSideSep=0.9;const cOpacity=[1,0.6],cTint=[false,true];const TINTS=[0x9fc0ff,0xffb070];
-let MAX_BODIES=2000;   // set by the Body limit slider
 const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
 ctl.addEventListener('start',()=>{camAnim=null;stopTour();});
 function resize(){const w=main.clientWidth,h=main.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
@@ -432,7 +431,12 @@ let gridInfo=null;
 const ANIM_S=0.8;   // seconds for body and camera transitions
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 // ---------- Sorted layout: the two measures, and axes with values and labels ----------
-function sortMeasures(){return [0,1].map(k=>slots[k].mi>=0?slots[k].mi:MEAS.indexOf(DEFAULTS[k]));}
+let sortSel=[-1,-1];   // X and Y measurements of the Sorted layout (Layout panel); -1 until the measurement list is loaded
+function sortMeasures(){return [0,1].map(k=>sortSel[k]>=0?sortSel[k]:MEAS.indexOf(DEFAULTS[k]));}
+function initSortSelects(){
+  const opts=MEAS.map((m,i)=>`<option value="${i}">${shortName(m)}${isLbs(i)?' (lb)':''}</option>`).join('');
+  ['sortX','sortY'].forEach((id,k)=>{const el=$(id);el.innerHTML=opts;sortSel[k]=MEAS.indexOf(DEFAULTS[k]);el.value=sortSel[k];
+    el.onchange=()=>{sortSel[k]=+el.value;layout(true);};});}
 const sv=(mi,v)=>v===Infinity||v===null?'no value':isLbs(mi)?`${v.toFixed(0)} lb`:`${v.toFixed(1)}″`;
 const sortAxes=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x9aa3b2}));sortAxes.visible=false;scene.add(sortAxes);
 let sortLabels=[];
@@ -554,7 +558,7 @@ function layout(refit,animate=true){
   $('cubeOutRow').hidden=!(mode==='multi'&&arrange==='cube');
   $('sortRow').hidden=!(mode==='multi'&&arrange==='sorted');
   if(!(gridInfo&&gridInfo.sorted))clearSortAxes();
-  {const [m1,m2]=sortMeasures();$('sortInfo').textContent=`Across: ${m1>=0?shortName(MEAS[m1]):'—'} · ${sortPlane==='floor'?'Back':'Up'}: ${m2>=0?shortName(MEAS[m2]):'—'} (the measurements chosen in the first two filters, Filters panel)`;}
+  {const [m1,m2]=sortMeasures();$('sortInfo').textContent=`Across: ${m1>=0?shortName(MEAS[m1]):'—'} · ${sortPlane==='floor'?'Back':'Up'}: ${m2>=0?shortName(MEAS[m2]):'—'} `;}
   for(const b of bodies){const t=showName(b.file.name)+(gridInfo&&gridInfo.sorted&&b.sortTxt?'\n'+b.sortTxt:'');if(mode==='multi'&&b.tag.textContent!==t)b.tag.textContent=t;}   // sorted: the 2nd measure's value on a second line
   // start each body that was already on screen from its old spot and let animateBodies() move it
   for(const b of bodies){
@@ -907,7 +911,6 @@ async function toggleBody(f){ // multi mode: add or remove one body
   if(have){disposeBody(have);bodies=bodies.filter(b=>b!==have);layout(true);rebuildPins();renderList();
     if(!bodies.length)status('Multi mode: click scans in the list to add them to the scene');return;}
   if(loading.has(f))return;
-  if(bodies.length+loading.size>=MAX_BODIES){toast(`Body limit reached: ${bodies.length} of ${MAX_BODIES} bodies in the scene${loading.size?` (+${loading.size} loading)`:''}. Raise the Body limit slider or remove some bodies to add more.`);return;}
   loading.add(f);renderList();status(`Loading ${f.name}… (${loading.size} in progress)`);
   try{const b=await readBody(f);
     if(mode!=='multi'||!loading.has(f)){disposeBody(b);return;}
@@ -919,17 +922,15 @@ async function toggleBody(f){ // multi mode: add or remove one body
 }
 // Finder-style shift-click: add every scan between the last clicked one and this one (inclusive)
 let anchorFile=null,rangeBusy=false;
-// bulk loads (start-up sample set, Add all shown, shift-click ranges) stop when this number changes
+// bulk loads (start-up sample set, selectAll, shift-click ranges) stop when this number changes
 let bulkGen=0;
 async function addRange(a,b){
   const i=shown.indexOf(a),j=shown.indexOf(b);if(i<0||j<0)return;
   const [lo,hi]=i<j?[i,j]:[j,i];
   const todo=shown.slice(lo,hi+1).filter(f=>!bodies.some(x=>x.file===f)&&!loading.has(f));
-  const room=Math.max(0,MAX_BODIES-bodies.length-loading.size);
-  if(todo.length>room)toast(`Only ${room} more bodies fit (Body limit ${MAX_BODIES}); adding the first ${room}`);
   if(rangeBusy)return;rangeBusy=true;
   const gen=bulkGen;
-  try{for(const f of todo.slice(0,room)){if(mode!=='multi'||gen!==bulkGen)break;await toggleBody(f);}}finally{rangeBusy=false;}
+  try{for(const f of todo){if(mode!=='multi'||gen!==bulkGen)break;await toggleBody(f);}}finally{rangeBusy=false;}
 }
 function removeRange(a,b){   // shift-click after unselecting: remove every scan between the two (inclusive)
   const i=shown.indexOf(a),j=shown.indexOf(b);if(i<0||j<0)return;
@@ -940,7 +941,7 @@ function removeRange(a,b){   // shift-click after unselecting: remove every scan
   layout(true);rebuildPins();renderList();
   if(!bodies.length)status('Multi mode: click scans in the list to add them to the scene');}
 async function addAllShown(){
-  const todo=shown.filter(f=>!bodies.some(b=>b.file===f)&&!loading.has(f)).slice(0,Math.max(0,MAX_BODIES-bodies.length-loading.size));
+  const todo=shown.filter(f=>!bodies.some(b=>b.file===f)&&!loading.has(f));
   const gen=bulkGen;
   for(const f of todo){if(mode!=='multi'||gen!==bulkGen)break;await toggleBody(f);}
 }
@@ -1267,6 +1268,7 @@ let builtinReady=(async()=>{
   const d=JSON.parse(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   MEAS=d.measures;canon=new Map(MEAS.map((m,i)=>[norm(m),i]));
   for(const [a,m] of Object.entries(ALIAS))canon.set(a,MEAS.indexOf(m));
+  initSortSelects();
   d.keys.forEach((k,ki)=>{const r=rowFor(k);d.cols.forEach((col,mi)=>{if(col[ki]!==null&&isNaN(r[mi]))r[mi]=col[ki];});});
 })();
 async function loadMeasurements(f){
@@ -1647,9 +1649,7 @@ $('bLepoly').onchange=async()=>{   // pick how many to list; "all files" lists t
   finally{b.disabled=false;b.value='';}
 };
 $('msgSamples').onclick=e=>{e.preventDefault();loadSamples();};
-$('bAddAll').onclick=addAllShown;
-$('bodyLim').oninput=e=>{MAX_BODIES=+e.target.value;$('bodyLimV').textContent=MAX_BODIES;
-  if(bodies.length>MAX_BODIES)status(`${bodies.length} bodies are already in the scene (over the new limit of ${MAX_BODIES}); no more will be added`);};
+
 // "Add all": every .glb anywhere under the chosen folder goes into the list and into the scene
 $('dirAll')?.addEventListener('click',e=>{e.target.value='';});
 $('dirAll')?.addEventListener('change',async e=>{
@@ -1661,13 +1661,12 @@ $('dirAll')?.addEventListener('change',async e=>{
   const keys=new Set(glbs.map(keyOf));
   const isGlb=f=>/\.glb$/i.test(f.name);
   const todo=files.filter(f=>isGlb(f)&&keys.has(keyOf(f))&&!bodies.some(b=>b.file===f)&&!loading.has(f));
-  const room=Math.max(0,MAX_BODIES-bodies.length-loading.size);
-  status(`Found ${glbs.length} GLB files; adding ${Math.min(todo.length,room)} to the scene`+(todo.length>room?` (limit ${MAX_BODIES})`:''));
+  status(`Found ${glbs.length} GLB files; adding ${todo.length} to the scene`);
   const gen=bulkGen;
-  for(const f of todo.slice(0,room)){if(mode!=='multi'||gen!==bulkGen)break;await toggleBody(f);}
+  for(const f of todo){if(mode!=='multi'||gen!==bulkGen)break;await toggleBody(f);}
 });
 document.querySelectorAll('.arr').forEach(b=>b.onclick=()=>{arrange=b.dataset.a;
-  document.querySelectorAll('.arr').forEach(x=>x.classList.toggle('on',x===b));layout(true);});$('bClearScene').onclick=clearScene;
+  document.querySelectorAll('.arr').forEach(x=>x.classList.toggle('on',x===b));layout(true);});
 $('dir').addEventListener('click',e=>{e.target.value='';});$('files').addEventListener('click',e=>{e.target.value='';});
 // ---------- drag and drop: files or folders dropped anywhere on the window ----------
 // Single mode shows the (first) dropped body; Multi mode adds the dropped bodies to the scene.
@@ -1707,7 +1706,6 @@ addEventListener('drop',async e=>{if(!isFileDrag(e))return;e.preventDefault();dr
   else if(mode==='multi'){const gen=bulkGen;   // a drop does not cancel a bulk load already running
     for(const f of targets){if(mode!=='multi'||gen!==bulkGen)break;
       if(bodies.some(b=>b.file===f)||loading.has(f))continue;
-      if(bodies.length+loading.size>=MAX_BODIES){toast(`Body limit reached (${MAX_BODIES}); some dropped scans were only added to the list.`);break;}
       await toggleBody(f);}}
 });
 $('prev').onclick=()=>load(cur-1);$('next').onclick=()=>load(cur+1);

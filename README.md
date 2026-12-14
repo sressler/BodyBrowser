@@ -1,6 +1,6 @@
 # BodyBrowser: CAESAR™ Scan Browser
 
-A web browser for 3D body scans from the CAESAR™ anthropometric survey (US, Italy and the Netherlands). It shows the scans with their anatomical landmarks, filters subjects by measurement and sex, lays out hundreds or thousands of bodies at once (up to a Body limit you set), flies the camera to any body you click, draws CAESAR tape measures on the scans, compares two bodies side by side or superimposed, and in Ranger mode cycles one body at a time through everyone inside two measurement ranges. It runs entirely in the browser, uses three.js, and reads scans from your own disk. Nothing is uploaded.
+A web browser for 3D body scans from the CAESAR™ anthropometric survey (US, Italy and the Netherlands). It shows the scans with their anatomical landmarks, filters subjects by measurement and sex, lays out hundreds or thousands of bodies at once, flies the camera to any body you click, draws CAESAR tape measures on the scans, compares two bodies side by side or superimposed, and in Ranger mode cycles one body at a time through everyone inside two measurement ranges. It runs entirely in the browser, uses three.js, and reads scans from your own disk. Nothing is uploaded.
 
 By Sandy Ressler.
 
@@ -91,7 +91,7 @@ The browser displays 3D body scans from the CAESAR anthropometric survey (US, It
 
 ### 1. Getting started
 
-**When the page opens** it loads the built-in sample set (60 scans) into **Multi** mode with the **Cube** layout and fog turned on. The bodies appear one after another as they download. Use Clear scene and Clear to start fresh with your own folders.
+**When the page opens** it loads the built-in sample set (60 scans) into **Multi** mode with the **Cube** layout and fog turned on. The bodies appear one after another as they download. Use deselectAll and Clear (Scans panel) to start fresh with your own folders.
 
 ![The 60 sample scans arranged in a cube in Multi mode](docs/images/help_cube.jpg)
 
@@ -101,7 +101,7 @@ The browser displays 3D body scans from the CAESAR anthropometric survey (US, It
 
 |  |  |
 | --- | --- |
-| Add folder… | Pick any folder (if you have the body files locally), e.g. a folder of scans or the folder that holds several of them. Every `.glb` in that folder **and all its subfolders** is added to the list; other files (`.ply.gz`, `.lnd`, `.txt`, hidden `._` files) are ignored. In Single mode the first new scan opens; in Multi mode use Add all shown to put the listed scans in the scene. |
+| Add folder… | Pick any folder (if you have the body files locally), e.g. a folder of scans or the folder that holds several of them. Every `.glb` in that folder **and all its subfolders** is added to the list; other files (`.ply.gz`, `.lnd`, `.txt`, hidden `._` files) are ignored. In Single mode the first new scan opens; in Multi mode use selectAll to put the listed scans in the scene. |
 | lepoly | List the scans in the **CAESAR bodies** collection on lepoly (my-assets › caesar-bodies). Nothing is loaded yet: the list shows `lepoly` where the size would be. Click a scan in the list to download its GLB from lepoly and open it. If lepoly still has to prepare the GLB, the status line shows a wait message until it is ready. Works on the GitHub Pages site and on localhost (see [lepoly proxy](#lepoly-proxy)). |
 | Add files… | Add individual `.glb`, `.ply.gz` or `.lnd` files. You can also drag files onto the 3D view. |
 | Clear | Empty the list and remove every body from the scene. |
@@ -129,7 +129,7 @@ The 3D view fills most of the window. Around it are three things:
 | **Filters** | Sex, Set and the three measurement filters, with the number of files listed (section 8); below them, the two tape measures (section 7a). |
 | **View** | Front/Side/Back/Top, Auto-rotate, Fit all, Tour, Fog, Demographics On/Off and showData (Single mode), and a reminder of the flying keys (section 6). |
 | **Landmarks** | Show, X-ray, Clear labels, ShowAll, the callout distance, the sphere size and the region colours (section 7). |
-| **Layout** | The settings for the current mode: in Multi, Wall/Cube/Line/Floor/Sorted, Cube outline, Sorted on, Body limit, Add all shown and Clear scene (section 4); in Compare, Position, Separation and the A and B slots (section 5). In Single and Ranger it says where their controls are. |
+| **Layout** | The settings for the current mode: in Multi, Wall/Cube/Line/Floor/Sorted, Cube outline, Sorted on and the Sorted X and Y measurements (section 4); in Compare, Position, Separation and the A and B slots (section 5). In Single and Ranger it says where their controls are. |
 | **Help** | Opens this page. |
 
 ### 2. The file list
@@ -143,7 +143,7 @@ The list is in the **Scans** panel.
 - The measurement and sex filters (section 8) also narrow the list.
 - Download 1st selected (in the Scans panel, below the Show buttons) saves the first selected scan in the list: the one shown in Single mode, the first body in the scene in Multi mode, or the first of A/B in Compare mode. In the Claude artifact viewer the file arrives inside a .zip; on the hosted website it downloads as is.
 - **Shift-click** (Multi mode): click one scan, then shift-click another to add every scan between them, as in the Finder. To remove a range, click a scan that is in the scene (which removes it), then shift-click another: every scan between them is removed.
-- If a click can't add a body, an orange notice at the top of the 3D view says why: the Body limit is reached (raise the slider or remove some bodies), or the body was added but is hidden by the filters.
+- If a click can't add a body, an orange notice at the top of the 3D view says why: the body was added but is hidden by the filters.
 
 ### 3. Single mode
 
@@ -177,9 +177,9 @@ One body at a time. Click a list entry, or use ◀ Prev Next ▶ or `↑` `↓` 
 
 ### 4. Multi mode
 
-Many bodies at once, up to the **Body limit**. Clicking a list entry **adds** that body to the scene; clicking it again **removes** it. Bodies in the scene are highlighted in the list. Every body is turned to face the front, using its landmarks, and has a name tag underneath.
+Many bodies at once. Clicking a list entry **adds** that body to the scene; clicking it again **removes** it. Bodies in the scene are highlighted in the list. Every body is turned to face the front, using its landmarks, and has a name tag underneath.
 
-The Multi settings are in the **Layout** panel. **Body limit** slider (10 to 9,000, default 2,000): the most bodies the scene may hold. It takes effect at once, also during a load in progress; lowering it does not remove bodies already loaded. It resets to 2,000 when the page reloads. Each full-resolution scan uses a lot of memory, so use the light scans (section 12) for large scenes.
+The Multi settings are in the **Layout** panel. There is no limit on the number of bodies in the scene; each full-resolution scan uses a lot of memory, so use the light scans (section 12) for large scenes.
 
 | Layout | Arrangement |
 | --- | --- |
@@ -187,14 +187,14 @@ The Multi settings are in the **Layout** panel. **Body limit** slider (10 to 9,0
 | Cube | A 3D lattice with equal spacing in all three directions (27 bodies → 3×3×3). The camera starts at a three-quarter view from above. Fly inside with WASD. **Cube outline: On / Off** shows or hides a gray wireframe of the cube the bodies sit in. Fog helps show depth here. |
 | Line | One horizontal row. Each body gets exactly its own width plus a 15 cm gap, so neighbors never touch. |
 | Floor | All bodies standing on the floor in rows, one row behind another (60 bodies → 10×6), first body at the back left. A floor grid is drawn under the whole layout, and the camera starts in front and above so the rows behind show over the ones in front. Fog helps show depth here. |
-| Sorted | A grid sorted by the measurements chosen in the **first two filters** (Filters panel; Stature and Weight unless you change them; the filters need not be ticked). The bodies are split into equal-count columns by the first measurement, lowest on the left; each column is then sorted by the second measurement, lowest at the bottom. **Sorted on: Wall / Floor** stands the grid up like Wall, or lays it on the floor like Floor, with the second measurement running from front to back. Axes are drawn along the bottom and the left side: each column is labelled with its range of the first measurement, each row with the range of the second measurement across the columns, and each name tag shows the body's value of the second measurement. Choosing other measurements in the first two filters re-sorts the grid; scans with no value go last. |
+| Sorted | A grid sorted by two measurements chosen in the Layout panel: **X (across)** and **Y (up / back)** (Stature and Weight to start). The bodies are split into equal-count columns by the X measurement, lowest on the left; each column is then sorted by the Y measurement, lowest at the bottom. **Sorted on: Wall / Floor** stands the grid up like Wall, or lays it on the floor like Floor, with the Y measurement running from front to back. Axes are drawn along the bottom and the left side: each column is labelled with its range of the X measurement, each row with the range of the Y measurement across the columns, and each name tag shows the body's value of the Y measurement. Choosing other measurements in the first two filters re-sorts the grid; scans with no value go last. |
 
 ![The 60 sample scans standing in rows on the floor in Multi mode](docs/images/help_floor.jpg)
 
 *The 60 built-in sample scans in the Floor layout (10×6), with fog: rows one behind another, first body at the back left.*
 
-- Add all shown adds every scan currently in the list (after filters). Use the filters first to choose a group.
-- Clear scene removes all bodies but keeps the list.
+- selectAll (Scans panel) adds every scan currently in the list (after filters). Use the filters first to choose a group.
+- deselectAll (Scans panel) removes all bodies but keeps the list.
 - Bodies that stop passing a filter are hidden, and the layout closes up the gaps. Press Fit all afterwards to centre what is left.
 
 #### Click a body to look at it
@@ -284,7 +284,7 @@ Two bodies, A and B, for side-by-side or overlaid comparison.
 | Fog + slider | Fade farther bodies into the background (distance fog). The slider sets the strength; the fog follows the camera, so whatever is nearest stays clear. |
 | Demographics: On / Off | Show or hide the demographics card in Single mode (section 3). |
 | Data: showData | Open a page with all the data for the body shown (Single mode; section 3). |
-| selectAll / deselectAll | In the **Scans** panel, Multi mode: select every scan in the list as filtered (adding them all to the scene, up to the body limit), or unselect them all (clearing the scene). Greyed out in the other modes. |
+| selectAll / deselectAll | In the **Scans** panel, Multi mode: select every scan in the list as filtered (adding them all to the scene), or unselect them all (clearing the scene). Greyed out in the other modes. |
 | viewNames | In the **Scans** panel: show or hide the file-name tags under the bodies (Multi and Compare). Key `N`. |
 | Rail buttons · ✕ | Open a panel; click the open one again, or ✕, to close it so the 3D view fills the window beside the rail. |
 
@@ -387,7 +387,7 @@ Keys are ignored while you are typing in a text field such as the filter box.
 
 - **Memory:** a full-resolution scan is 150–210 thousand vertices and about 400 thousand triangles, roughly 7–10 MB of graphics memory plus as much again in the page. A browser tab runs out of memory somewhere around 1,500–2,000 full-resolution bodies, and the buttons get slow well before that. Use the light scans (section 12) for big scenes.
 - **Buttons slow to respond during a big load:** each new body re-arranges the whole scene. Let the load finish.
-- **Clicks don't add bodies:** look for the orange notice at the top of the 3D view: the Body limit may be reached, or the body may be hidden by a filter.
+- **Clicks don't add bodies:** look for the orange notice at the top of the 3D view: the body may be hidden by a filter.
 - **"No matching landmark file":** add the folder that contains `landmarks/` (e.g. pick `a2` rather than `a2/scans`), or use the GLB version.
 - **A scan disappears from the list:** check the Show buttons, the filter box, and the sex and measurement filters.
 - **Odd gaps in Line layout:** stray scanner specks near the feet or stool count toward a body's width.
@@ -399,7 +399,6 @@ Keys are ignored while you are typing in a text field such as the filter box.
 If you have the body files locally, the folders `gltflightA` (4,391 *a* scans) and `gltflightB` (3,977 *b* scans) hold light copies of the GLB scans, named with a trailing `C` (e.g. `csr0001aC.glb`). They were made with `gltfpack -si 0.1 -kn -ke -noq`: about 10% of the triangles, colors kept, all landmarks kept with their names and numbers, and plain (unquantized) coordinates. Each is about a tenth of the size and memory of the original, and at normal viewing distance they look almost the same.
 
 - Load them with Add folder… (section 1). Names ending in `C` or `CC` are recognized, so their measurements and sex are matched.
-- Raise the **Body limit** slider before loading to have all of a set in the scene (e.g. 4,500 for all A, 9,000 for A and B).
 - Use the original `gltf` folders when you need full detail, for example close-ups or tape measures on a single body.
 
 ## lepoly proxy
