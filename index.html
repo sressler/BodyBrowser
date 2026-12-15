@@ -181,8 +181,8 @@ Landmarks: <button id="bLm" class="on">Show</button><button id="bXray">X-ray</bu
 </section>
 <section class="pnl" data-p="layout">
 <div id="layNote" class="keys" hidden></div>
-<span class="multi-only" hidden>Layout: <button class="arr on" data-a="wall">Wall</button><button class="arr" data-a="cube">Cube</button><button class="arr" data-a="line">Line</button><button class="arr" data-a="floor" title="All bodies standing on the floor in rows, one behind another">Floor</button><button class="arr" data-a="sorted" title="A grid sorted by measurements chosen below (X across, Y up or back, Z back for a sorted Cube), with axes">Sorted</button><button id="bAxes" class="on" disabled title="Show or hide the axes and their labels of the Sorted layout">viewAxes</button>
-<span id="sortRow" hidden><br>Sorted on: <label style="cursor:pointer"><input type="radio" name="sortPl" value="wall" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Wall</label> <label style="cursor:pointer"><input type="radio" name="sortPl" value="floor" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Floor</label> <label style="cursor:pointer" title="A cube of bodies sorted on three measurements: X across, Y up and Z going back"><input type="radio" name="sortPl" value="cube" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Cube</label><br><label style="white-space:nowrap" title="Measurement that splits the bodies into columns, lowest on the left">X (across): <select id="sortX" style="display:inline-block;width:auto;max-width:170px"></select></label><br><label style="white-space:nowrap" title="Measurement that sorts each column, lowest at the bottom (Wall) or the front (Floor)">Y (up / back): <select id="sortY" style="display:inline-block;width:auto;max-width:150px"></select></label><br><span id="sortZRow" hidden><label style="white-space:nowrap" title="Cube only: measurement that orders the bodies from front (low) to back (high)">Z (back): <select id="sortZ" style="display:inline-block;width:auto;max-width:170px"></select></label><br></span><span id="sortInfo" class="keys" style="display:block;margin:2px 0"></span></span><span id="cubeOutRow" hidden><br>Cube outline: <label style="cursor:pointer"><input type="radio" name="cubeOut" value="on" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="cubeOut" value="off" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label></span></span>
+<span class="multi-only" hidden>Layout: <button class="arr" data-a="line">Line</button><button class="arr" data-a="floor" title="All bodies standing on the floor in rows, one behind another">Floor</button><button class="arr on" data-a="wall">Wall</button><button class="arr" data-a="cube">Cube</button><button class="arr" data-a="sorted" title="A grid sorted by measurements chosen below (X across, Y up or back, Z back for a sorted Cube), with axes">Sorted</button><button id="bAxes" class="on" disabled title="Show or hide the axes and their labels of the Sorted layout">viewAxes</button>
+<span id="sortRow" hidden><br>Sorted on: <label style="cursor:pointer;white-space:nowrap" title="One row of bodies sorted on the X measurement, lowest on the left"><input type="radio" name="sortPl" value="line" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Line</label> <label style="cursor:pointer;white-space:nowrap"><input type="radio" name="sortPl" value="floor" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Floor</label> <label style="cursor:pointer;white-space:nowrap"><input type="radio" name="sortPl" value="wall" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Wall</label> <label style="cursor:pointer;white-space:nowrap" title="A cube of bodies sorted on three measurements: X across, Y up and Z going back"><input type="radio" name="sortPl" value="cube" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Cube</label><br><label style="white-space:nowrap" title="Measurement that splits the bodies into columns, lowest on the left">X (across): <select id="sortX" style="display:inline-block;width:auto;max-width:170px"></select></label><br><label style="white-space:nowrap" title="Measurement that sorts each column, lowest at the bottom (Wall) or the front (Floor)">Y (up / back): <select id="sortY" style="display:inline-block;width:auto;max-width:150px"></select></label><br><span id="sortZRow" hidden><label style="white-space:nowrap" title="Cube only: measurement that orders the bodies from front (low) to back (high)">Z (back): <select id="sortZ" style="display:inline-block;width:auto;max-width:170px"></select></label><br></span><span id="sortInfo" class="keys" style="display:block;margin:2px 0"></span></span><span id="cubeOutRow" hidden><br>Cube outline: <label style="cursor:pointer"><input type="radio" name="cubeOut" value="on" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="cubeOut" value="off" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label></span></span>
 <div class="compare-only" hidden>
 <div style="margin-top:6px">Position: <button class="carr on" data-c="over">Superimposed</button><button class="carr" data-c="side">Side by side</button></div>
 <div title="Distance between the two bodies' centres; 0 = fully overlapping" style="margin-top:4px;font-size:12px">Separation <span id="cSepV" style="float:right;color:#cfd5e0;font-variant-numeric:tabular-nums">0 cm</span>
@@ -482,6 +482,16 @@ function buildSortAxes(C,m1,m2,{fl,sx,sy,sz,cols,rows}){
   }
   applyAxes();
 }
+function buildSortLine(order,cx,m1,total){
+  clearSortAxes();axP={x:[],y:[],z:[]};curAx='x';
+  const val=b=>m1<0?null:measOf(b.file,m1),seg=(a,b)=>axP.x.push(...a,...b),ya=-0.62,za=0.45,x0=-total/2,x1=total/2,step=Math.ceil(order.length/14);
+  for(const b of order)b.sortTxt=m1<0?'':sv(m1,val(b));
+  seg([x0,ya,za],[x1+0.3,ya,za]);seg([x1+0.3,ya,za],[x1+0.15,ya+0.07,za]);seg([x1+0.3,ya,za],[x1+0.15,ya-0.07,za]);
+  if(m1>=0)order.forEach((b,i)=>{const x=cx[i];seg([x,ya,za],[x,ya-0.06,za]);
+    if(i%step===0||i===order.length-1){const v=val(b);sortLabel(v===null?'no value':sv(m1,v),new THREE.Vector3(x,ya-0.06,za),'','translate(-50%,4px)');}});
+  sortLabel(m1<0?'Across: not sorted':`${shortName(MEAS[m1])} →   low to high`,new THREE.Vector3(0,ya-0.06,za),'t','translate(-50%,26px)');
+  applyAxes();
+}
 function buildSortCube(X,m1,m2,m3,{k,sp,base,layers}){
   clearSortAxes();
   const val=(b,mi)=>mi<0?null:measOf(b.file,mi),rng=(vs,mi)=>{if(mi<0)return '';vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
@@ -557,6 +567,15 @@ function layout(refit,animate=true){
       const S=k*sp,base=-0.04-(sp-ch+0.45)/2;   // floor sits just below the bottom layer's feet
       cubeOutline.scale.set(S,S,S);cubeOutline.position.set(0,base+S/2,0);
       gridInfo={type:'cube',w:S,h:S,d:S,cy:base+S/2,cols:k,rows:layers,depth:k};   // frame the whole cube
+    }else if(arrange==='sorted'&&sortPlane==='line'){
+      // sorted line: one row, left → right by the X measurement (list order if none); scans with no value go last
+      const [m1]=sortMeasures(),key=b=>{if(m1<0)return 0;const v=measOf(b.file,m1);return v===null?Infinity:v;};
+      const order=[...vis].sort((a,b)=>{const p=key(a),q=key(b);return p<q?-1:p>q?1:0;});
+      const gap=0.15;let x=0;const xs=order.map(b=>{const px=x-b.minX;x+=(b.maxX-b.minX)+gap;return px;});
+      const total=x-gap;order.forEach((b,i)=>b.outer.position.set(xs[i]-total/2,0,0));
+      const top=Math.max(...vis.map(b=>b.H));
+      gridInfo={type:'line',sorted:true,w:total+1,h:top,d:Math.max(...vis.map(b=>b.depth)),cy:top/2-0.3,cols:n,rows:1,depth:1};
+      buildSortLine(order,order.map((b,i)=>xs[i]-total/2+(b.minX+b.maxX)/2),m1,total);
     }else if(arrange==='sorted'&&sortPlane==='cube'){
       // sorted cube: k slabs of equal count by X (left → right); each slab split into k rows by Z (front → back);
       // each row stacked by Y (bottom → top). Scans with no value go last.
@@ -604,7 +623,8 @@ function layout(refit,animate=true){
   if(!(gridInfo&&gridInfo.sorted))clearSortAxes();
   $('bAxes').disabled=arrange!=='sorted';
   {const [m1,m2,m3]=sortMeasures(),nm=m=>m>=0?shortName(MEAS[m]):'none';$('sortZRow').hidden=sortPlane!=='cube';
-   $('sortInfo').textContent=sortPlane==='cube'?`Across: ${nm(m1)} · Up: ${nm(m2)} · Back: ${nm(m3)}`:`Across: ${nm(m1)} · ${sortPlane==='floor'?'Back':'Up'}: ${nm(m2)}`;}
+   $('sortY').disabled=sortPlane==='line';
+   $('sortInfo').textContent=sortPlane==='line'?`Across: ${nm(m1)}`:sortPlane==='cube'?`Across: ${nm(m1)} · Up: ${nm(m2)} · Back: ${nm(m3)}`:`Across: ${nm(m1)} · ${sortPlane==='floor'?'Back':'Up'}: ${nm(m2)}`;}
   for(const b of bodies){const t=showName(b.file.name)+(gridInfo&&gridInfo.sorted&&b.sortTxt?'\n'+b.sortTxt:'');if(mode==='multi'&&b.tag.textContent!==t)b.tag.textContent=t;}   // sorted: the 2nd measure's value on a second line
   // start each body that was already on screen from its old spot and let animateBodies() move it
   for(const b of bodies){
