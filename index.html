@@ -443,57 +443,63 @@ const sortAxes=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineB
 let sortLabels=[];
 let showAxes=true;   // Axes button next to Sorted (Layout panel)
 function clearSortAxes(){sortAxes.visible=false;for(const L of sortLabels)L.el.remove();sortLabels=[];}
+// each Sorted axis (x, y, z) can be hidden on its own by clicking one of its labels; viewAxes brings them all back
+let curAx='x',axP={x:[],y:[],z:[]};const hiddenAx=new Set();
 function sortLabel(text,p,cls,tx){const el=document.createElement('div');el.className='slab'+(cls?' '+cls:'');el.textContent=text;
-  el.style.transform=tx;$('sortLbl').appendChild(el);sortLabels.push({el,p});}
+  const ax=curAx;el.style.transform=tx;el.style.pointerEvents='auto';el.style.cursor='pointer';el.title='Click to hide this axis (viewAxes shows it again)';
+  el.onclick=e=>{e.stopPropagation();hiddenAx.add(ax);applyAxes();};
+  $('sortLbl').appendChild(el);sortLabels.push({el,p,ax});}
+function applyAxes(){
+  const P=[];for(const k of ['x','y','z'])if(!hiddenAx.has(k))P.push(...axP[k]);
+  sortAxes.geometry.dispose();sortAxes.geometry=new THREE.BufferGeometry();sortAxes.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+  sortAxes.visible=showAxes&&P.length>0;for(const L of sortLabels)L.el.style.display=hiddenAx.has(L.ax)?'none':'';}
 function buildSortAxes(C,m1,m2,{fl,sx,sy,sz,cols,rows}){
   clearSortAxes();
   const val=(b,mi)=>measOf(b.file,mi),rng=(vs,mi)=>{vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
   for(const col of C)for(const b of col){const v=val(b,m2);b.sortTxt=sv(m2,v);}
-  const P=[],seg=(a,b)=>P.push(...a,...b),x0=-cols*sx/2,x1=cols*sx/2,stepC=Math.ceil(cols/14),stepR=Math.ceil(rows/14);
+  axP={x:[],y:[],z:[]};curAx='x';const seg=(a,b)=>axP[curAx].push(...a,...b),x0=-cols*sx/2,x1=cols*sx/2,stepC=Math.ceil(cols/14),stepR=Math.ceil(rows/14);
   if(!fl){   // wall: x axis under the feet, y axis up the left side
     const ya=-0.62,za=0.45,xl=x0-0.1;   // below the name tags of the bottom row
     seg([x0,ya,za],[x1+0.3,ya,za]);seg([x1+0.3,ya,za],[x1+0.15,ya+0.07,za]);seg([x1+0.3,ya,za],[x1+0.15,ya-0.07,za]);
-    seg([xl,ya,za],[xl,rows*sy+0.1,za]);seg([xl,rows*sy+0.1,za],[xl-0.07,rows*sy-0.05,za]);seg([xl,rows*sy+0.1,za],[xl+0.07,rows*sy-0.05,za]);
-    C.forEach((col,c)=>{const x=(c-(cols-1)/2)*sx;seg([x,ya,za],[x,ya-0.08,za]);
+    curAx='y';seg([xl,ya,za],[xl,rows*sy+0.1,za]);seg([xl,rows*sy+0.1,za],[xl-0.07,rows*sy-0.05,za]);seg([xl,rows*sy+0.1,za],[xl+0.07,rows*sy-0.05,za]);
+    curAx='x';C.forEach((col,c)=>{const x=(c-(cols-1)/2)*sx;seg([x,ya,za],[x,ya-0.08,za]);
       if(c%stepC===0||c===cols-1)sortLabel(rng(col.map(b=>val(b,m1)),m1),new THREE.Vector3(x,ya-0.08,za),'','translate(-50%,4px)');});
-    for(let r=0;r<rows;r++){const y=r*sy+sy*0.4;seg([xl,y,za],[xl-0.08,y,za]);
+    curAx='y';for(let r=0;r<rows;r++){const y=r*sy+sy*0.4;seg([xl,y,za],[xl-0.08,y,za]);
       if(r%stepR===0||r===rows-1)sortLabel(rng(C.map(col=>col[r]).filter(Boolean).map(b=>val(b,m2)),m2),new THREE.Vector3(xl-0.08,y,za),'','translate(calc(-100% - 4px),-50%)');}
-    sortLabel(`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya-0.08,za),'t','translate(-50%,26px)');
-    sortLabel(`${shortName(MEAS[m2])} ↑   low to high within each column`,new THREE.Vector3(xl,rows*sy+0.1,za),'t','translate(-10%,-130%)');
+    curAx='x';sortLabel(`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya-0.08,za),'t','translate(-50%,26px)');
+    curAx='y';sortLabel(`${shortName(MEAS[m2])} ↑   low to high within each column`,new THREE.Vector3(xl,rows*sy+0.1,za),'t','translate(-10%,-130%)');
   }else{     // floor: x axis along the front edge, the second axis along the left edge going back
     const zf=(rows/2)*sz+0.1,zb=-(rows/2)*sz-0.1,ya=0.01,xl=x0-0.15;
     seg([x0,ya,zf],[x1+0.3,ya,zf]);seg([x1+0.3,ya,zf],[x1+0.15,ya,zf+0.08]);seg([x1+0.3,ya,zf],[x1+0.15,ya,zf-0.08]);
-    seg([xl,ya,zf],[xl,ya,zb-0.2]);seg([xl,ya,zb-0.2],[xl-0.08,ya,zb-0.05]);seg([xl,ya,zb-0.2],[xl+0.08,ya,zb-0.05]);
-    C.forEach((col,c)=>{const x=(c-(cols-1)/2)*sx;seg([x,ya,zf],[x,ya,zf+0.1]);
+    curAx='y';seg([xl,ya,zf],[xl,ya,zb-0.2]);seg([xl,ya,zb-0.2],[xl-0.08,ya,zb-0.05]);seg([xl,ya,zb-0.2],[xl+0.08,ya,zb-0.05]);
+    curAx='x';C.forEach((col,c)=>{const x=(c-(cols-1)/2)*sx;seg([x,ya,zf],[x,ya,zf+0.1]);
       if(c%stepC===0||c===cols-1)sortLabel(rng(col.map(b=>val(b,m1)),m1),new THREE.Vector3(x,ya,zf+0.1),'','translate(-50%,4px)');});
-    for(let r=0;r<rows;r++){const z=((rows-1)/2-r)*sz;seg([xl,ya,z],[xl-0.1,ya,z]);
+    curAx='y';for(let r=0;r<rows;r++){const z=((rows-1)/2-r)*sz;seg([xl,ya,z],[xl-0.1,ya,z]);
       if(r%stepR===0||r===rows-1)sortLabel(rng(C.map(col=>col[r]).filter(Boolean).map(b=>val(b,m2)),m2),new THREE.Vector3(xl-0.1,ya,z),'','translate(calc(-100% - 4px),-50%)');}
-    sortLabel(`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya,zf+0.1),'t','translate(-50%,26px)');
-    sortLabel(`${shortName(MEAS[m2])} →   low to high going back, within each column`,new THREE.Vector3(xl,ya,zb-0.2),'t','translate(-20%,-140%)');
+    curAx='x';sortLabel(`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya,zf+0.1),'t','translate(-50%,26px)');
+    curAx='y';sortLabel(`${shortName(MEAS[m2])} →   low to high going back, within each column`,new THREE.Vector3(xl,ya,zb-0.2),'t','translate(-20%,-140%)');
   }
-  sortAxes.geometry.dispose();sortAxes.geometry=new THREE.BufferGeometry();sortAxes.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
-  sortAxes.visible=showAxes;
+  applyAxes();
 }
 function buildSortCube(X,m1,m2,m3,{k,sp,base,layers}){
   clearSortAxes();
   const val=(b,mi)=>measOf(b.file,mi),rng=(vs,mi)=>{vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
   const all=X.flat(2);for(const b of all)b.sortTxt=`${sv(m2,val(b,m2))} · ${sv(m3,val(b,m3))}`;
-  const P=[],seg=(a,b)=>P.push(...a,...b),h=k*sp/2,x0=-h-0.15,y0=base,zf=h+0.15,zb=-h-0.15,yt=base+k*sp,step=Math.ceil(k/12);
+  axP={x:[],y:[],z:[]};curAx='x';const seg=(a,b)=>axP[curAx].push(...a,...b),h=k*sp/2,x0=-h-0.15,y0=base,zf=h+0.15,zb=-h-0.15,yt=base+k*sp,step=Math.ceil(k/12);
   // X along the front bottom edge, Z along the left bottom edge going back, Y up the front left corner
   seg([x0,y0,zf],[h+0.4,y0,zf]);seg([h+0.4,y0,zf],[h+0.25,y0,zf+0.08]);seg([h+0.4,y0,zf],[h+0.25,y0,zf-0.08]);
-  seg([x0,y0,zf],[x0,y0,zb-0.3]);seg([x0,y0,zb-0.3],[x0-0.08,y0,zb-0.15]);seg([x0,y0,zb-0.3],[x0+0.08,y0,zb-0.15]);
-  seg([x0,y0,zf],[x0,yt+0.3,zf]);seg([x0,yt+0.3,zf],[x0-0.07,yt+0.15,zf]);seg([x0,yt+0.3,zf],[x0+0.07,yt+0.15,zf]);
-  X.forEach((sl,c)=>{const x=(c-(k-1)/2)*sp;seg([x,y0,zf],[x,y0,zf+0.1]);
+  curAx='z';seg([x0,y0,zf],[x0,y0,zb-0.3]);seg([x0,y0,zb-0.3],[x0-0.08,y0,zb-0.15]);seg([x0,y0,zb-0.3],[x0+0.08,y0,zb-0.15]);
+  curAx='y';seg([x0,y0,zf],[x0,yt+0.3,zf]);seg([x0,yt+0.3,zf],[x0-0.07,yt+0.15,zf]);seg([x0,yt+0.3,zf],[x0+0.07,yt+0.15,zf]);
+  curAx='x';X.forEach((sl,c)=>{const x=(c-(k-1)/2)*sp;seg([x,y0,zf],[x,y0,zf+0.1]);
     if(c%step===0||c===k-1)sortLabel(rng(sl.flat().map(b=>val(b,m1)),m1),new THREE.Vector3(x,y0,zf+0.1),'','translate(-50%,4px)');});
-  for(let d=0;d<k;d++){const z=((k-1)/2-d)*sp;seg([x0,y0,z],[x0-0.1,y0,z]);
+  curAx='z';for(let d=0;d<k;d++){const z=((k-1)/2-d)*sp;seg([x0,y0,z],[x0-0.1,y0,z]);
     if(d%step===0||d===k-1)sortLabel(rng(X.flatMap(sl=>sl[d]||[]).map(b=>val(b,m3)),m3),new THREE.Vector3(x0-0.1,y0,z),'','translate(calc(-100% - 4px),-50%)');}
-  for(let l=0;l<layers;l++){const y=base+(l+0.5)*sp;seg([x0,y,zf],[x0-0.1,y,zf]);
+  curAx='y';for(let l=0;l<layers;l++){const y=base+(l+0.5)*sp;seg([x0,y,zf],[x0-0.1,y,zf]);
     if(l%step===0||l===layers-1)sortLabel(rng(X.flatMap(sl=>sl.map(row=>row[l]).filter(Boolean)).map(b=>val(b,m2)),m2),new THREE.Vector3(x0-0.1,y,zf),'','translate(calc(-100% - 4px),-50%)');}
-  sortLabel(`X: ${shortName(MEAS[m1])} →   low to high`,new THREE.Vector3(0,y0,zf+0.1),'t','translate(-50%,26px)');
-  sortLabel(`Y: ${shortName(MEAS[m2])} ↑   low to high`,new THREE.Vector3(x0,yt+0.3,zf),'t','translate(-10%,-130%)');
-  sortLabel(`Z: ${shortName(MEAS[m3])} →   low to high going back`,new THREE.Vector3(x0,y0,zb-0.3),'t','translate(-20%,-140%)');
-  sortAxes.geometry.dispose();sortAxes.geometry=new THREE.BufferGeometry();sortAxes.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
-  sortAxes.visible=showAxes;
+  curAx='x';sortLabel(`X: ${shortName(MEAS[m1])} →   low to high`,new THREE.Vector3(0,y0,zf+0.1),'t','translate(-50%,26px)');
+  curAx='y';sortLabel(`Y: ${shortName(MEAS[m2])} ↑   low to high`,new THREE.Vector3(x0,yt+0.3,zf),'t','translate(-10%,-130%)');
+  curAx='z';sortLabel(`Z: ${shortName(MEAS[m3])} →   low to high going back`,new THREE.Vector3(x0,y0,zb-0.3),'t','translate(-20%,-140%)');
+  applyAxes();
 }
 function layout(refit,animate=true){
   const prev=new Map(bodies.map(b=>[b,b.placed?{p:b.outer.position.clone(),r:b.outer.rotation.y}:null]));
@@ -751,7 +757,7 @@ const _t=new THREE.Vector3();
 function updateTags(){
   const W=renderer.domElement.clientWidth,Hh=renderer.domElement.clientHeight,multi=mode==='multi'||mode==='compare';
   for(const L of sortLabels){_t.copy(L.p).project(cam);
-    if(_t.z>1||Math.abs(_t.x)>1.3||Math.abs(_t.y)>1.3){L.el.style.display='none';continue;}
+    if(hiddenAx.has(L.ax)||_t.z>1||Math.abs(_t.x)>1.3||Math.abs(_t.y)>1.3){L.el.style.display='none';continue;}
     L.el.style.display='block';L.el.style.left=((_t.x+1)/2*W)+'px';L.el.style.top=((1-_t.y)/2*Hh)+'px';}
   for(const b of bodies){
     if(!multi||!showNames||!b.outer.visible){b.tag.style.display='none';continue;}
@@ -1742,8 +1748,9 @@ $('dirAll')?.addEventListener('change',async e=>{
   const gen=bulkGen;
   for(const f of todo){if(mode!=='multi'||gen!==bulkGen)break;await toggleBody(f);}
 });
-$('bAxes').onclick=()=>{showAxes=!showAxes;$('bAxes').classList.toggle('on',showAxes);$('sortLbl').style.display=showAxes?'':'none';
-  if(sortLabels.length)sortAxes.visible=showAxes;};
+$('bAxes').onclick=()=>{   // off → on also brings back any axis hidden by clicking its labels
+  if(showAxes&&hiddenAx.size){hiddenAx.clear();}else showAxes=!showAxes;
+  $('bAxes').classList.toggle('on',showAxes);$('sortLbl').style.display=showAxes?'':'none';if(sortLabels.length)applyAxes();};
 document.querySelectorAll('.arr').forEach(b=>b.onclick=()=>{arrange=b.dataset.a;
   document.querySelectorAll('.arr').forEach(x=>x.classList.toggle('on',x===b));layout(true);});
 $('dir').addEventListener('click',e=>{e.target.value='';});$('files').addEventListener('click',e=>{e.target.value='';});
