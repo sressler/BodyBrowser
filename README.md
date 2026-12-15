@@ -125,7 +125,7 @@ The 3D view fills most of the window. Around it are three things:
 
 | Rail button | Panel |
 | --- | --- |
-| **Scans** | The title; Add folder… lepoly Add files… Clear Load sample set; **Show: All / PLY / GLB**; viewNames (Multi and Compare); selectAll deselectAll (Multi); Download 1st selected and, in Single mode, Repair; the name filter box and the file list (section 2). |
+| **Scans** | The title; Add folder… lepoly Add files… Clear Load sample set; **Show: All / PLY / GLB**; viewNames (Multi and Compare); selectAll deselectAll (Multi); saveLocally; Download 1st selected and, in Single mode, Repair; the name filter box and the file list (section 2). |
 | **Filters** | Sex, Set and the three measurement filters, with the number of files listed (section 8); below them, the two tape measures (section 7a). |
 | **View** | Front/Side/Back/Top, Auto-rotate, Fit all, Tour, Fog, Demographics On/Off and showData (Single mode), and a reminder of the flying keys (section 6). |
 | **Landmarks** | Show, X-ray, Clear labels, ShowAll, the callout distance, the sphere size and the region colours (section 7). |
@@ -141,6 +141,7 @@ The list is in the **Scans** panel.
 - **Show: All / PLY / GLB** limits the list to one file type.
 - The **Filter** box matches part of the name, e.g. `030` or `nl_`.
 - The measurement and sex filters (section 8) also narrow the list.
+- saveLocally (in the Scans panel, above Download 1st selected) saves every body shown in the 3D view as a .glb file. In Chrome and Edge it asks for a folder on your computer; a file that is already in that folder is skipped, never saved over, and the status line says how many were saved and skipped. In browsers that can't choose a folder (Safari, Firefox) the files go to your Downloads folder one by one, and in the Claude artifact viewer they arrive together in one .zip; neither can check for existing files.
 - Download 1st selected (in the Scans panel, below the Show buttons) saves the first selected scan in the list: the one shown in Single mode, the first body in the scene in Multi mode, or the first of A/B in Compare mode. In the Claude artifact viewer the file arrives inside a .zip; on the hosted website it downloads as is.
 - **Shift-click** (Multi mode): click one scan, then shift-click another to add every scan between them, as in the Finder. To remove a range, click a scan that is in the scene (which removes it), then shift-click another: every scan between them is removed.
 - If a click can't add a body, an orange notice at the top of the 3D view says why: the body was added but is hidden by the filters.

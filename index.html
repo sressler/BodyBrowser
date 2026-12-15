@@ -153,6 +153,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <div style="margin-top:4px">Show: <button class="kind on" data-k="all">All</button><button class="kind" data-k="ply">PLY</button><button class="kind" data-k="glb">GLB</button></div>
 <div class="multi-only compare-also" hidden style="margin-top:4px">Name tags: <button id="bNames" class="on" title="Show or hide the name tag under each body (N)">viewNames</button></div>
 <div style="margin-top:4px"><button id="bSelAll" title="Multi mode: select every scan in the list (as filtered), adding them to the scene">selectAll</button><button id="bDeselAll" title="Multi mode: unselect every scan in the list, removing them all from the scene">deselectAll</button></div>
+<div><button id="bSaveLocal" style="margin-top:4px" title="Save the bodies shown in the 3D view as .glb files in a folder you choose on this computer. Files that already exist there are skipped, never overwritten.">saveLocally</button></div>
 <div><button id="bDownload" disabled style="margin-top:4px" title="Select a scan in the list first">Download 1st selected</button><span class="single-only"> <button id="bRepair" disabled title="Builds a watertight copy of the body shown: only the holes get new triangles; the scan surface, colours and landmarks are kept as they are. The copy is added to the list with R on its name, ready to download; the original is not changed. Then opens Compare: original as A, repaired as B.">Repair</button></span></div>
 <input id="filter" placeholder="Filter (e.g. 03)">
 <div id="count">No folder chosen</div>
@@ -1638,6 +1639,44 @@ async function downloadSelected(){
   catch(e){if(e&&e.code==='declined')return;status(`Could not download ${f.name}: ${e&&(e.message||e.code)}`);setTimeout(()=>bodies.length&&status(''),3000);}
   finally{btn.textContent=old;updateDownloadBtn();}}
 $('bDownload').onclick=downloadSelected;
+function zipMany(items){   // items: [{name, u:Uint8Array}] → stored (uncompressed) .zip Blob
+  const parts=[],cd=[];let off=0;
+  const le=(n,arr)=>{const dv=new DataView(new ArrayBuffer(n));arr.forEach(([o,v,sz])=>sz===4?dv.setUint32(o,v,true):dv.setUint16(o,v,true));return dv;};
+  for(const {name,u} of items){const nm=new TextEncoder().encode(name),crc=crc32(u),n=u.length;
+    parts.push(le(30,[[0,0x04034b50,4],[4,20,2],[6,0,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,n,4],[22,n,4],[26,nm.length,2],[28,0,2]]),nm,u);
+    cd.push(le(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0,2],[10,0,2],[12,0,2],[14,0x21,2],[16,crc,4],[20,n,4],[24,n,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]]),nm);
+    off+=30+nm.length+n;}
+  const cdLen=cd.reduce((t,x)=>t+(x.byteLength??x.length),0);
+  return new Blob([...parts,...cd,le(22,[[0,0x06054b50,4],[4,0,2],[6,0,2],[8,items.length,2],[10,items.length,2],[12,cdLen,4],[16,off,4],[20,0,2]])],{type:'application/zip'});}
+// saveLocally: write the bodies shown into a folder the user picks; files already there are skipped, never overwritten.
+async function saveLocally(){
+  const files=[...new Set(bodies.filter(b=>b.outer.visible).map(b=>b.file))];
+  if(!files.length){status('No bodies are shown — add some to the scene first.');return;}
+  const btn=$('bSaveLocal'),old=btn.textContent;btn.disabled=true;
+  const nameOf=f=>/\.glb$/i.test(f.name)?f.name.replace(/^.*[\\/]/,''):f.name.replace(/^.*[\\/]/,'')+'.glb';
+  try{await dlReady;
+    if(!dlNs&&typeof window.showDirectoryPicker==='function'){
+      let dir;try{dir=await window.showDirectoryPicker({id:'bodybrowser-save',mode:'readwrite'});}
+      catch(e){if(e&&e.name==='AbortError')return;throw e;}
+      let saved=0,skipped=0,failed=0;
+      for(const [i,f] of files.entries()){const nm=nameOf(f);btn.textContent=`Saving ${i+1}/${files.length}…`;
+        try{await dir.getFileHandle(nm);skipped++;continue;}catch(e){if(e.name!=='NotFoundError'){failed++;continue;}}
+        try{const h=await dir.getFileHandle(nm,{create:true}),w=await h.createWritable();await w.write(await f.arrayBuffer());await w.close();saved++;}
+        catch(e){failed++;console.warn('saveLocally',nm,e);}}
+      status(`Saved ${saved} of ${files.length} bodies to “${dir.name}”`+(skipped?`; ${skipped} skipped (already there)`:'')+(failed?`; ${failed} could not be saved`:''));
+    }else if(dlNs){   // inside the Claude artifact viewer: no folder access, so one .zip through the downloads capability
+      const items=[];for(const [i,f] of files.entries()){btn.textContent=`Packing ${i+1}/${files.length}…`;items.push({name:nameOf(f),u:new Uint8Array(await f.arrayBuffer())});}
+      await dlNs.save({filename:`bodies-${files.length}.zip`,data:zipMany(items)});
+      status(`Saved the ${files.length} bodies as one .zip (this viewer can't choose a folder or check for existing files)`);
+    }else{   // browsers without folder access (Safari, Firefox): ordinary downloads, one file each
+      for(const [i,f] of files.entries()){btn.textContent=`Saving ${i+1}/${files.length}…`;
+        const blob=f instanceof Blob?f:new Blob([await f.arrayBuffer()],{type:'model/gltf-binary'});
+        const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nameOf(f);document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),20000);await new Promise(r=>setTimeout(r,400));}
+      status(`Downloaded ${files.length} bodies to your Downloads folder (this browser can't choose a folder or check for existing files; use Chrome or Edge for that)`);}
+  }catch(e){if(e&&e.code==='declined')return;status(`Could not save: ${e&&(e.message||e.code)}`);}
+  finally{btn.textContent=old;btn.disabled=false;}}
+$('bSaveLocal').onclick=saveLocally;
 $('dir').onchange=e=>{   // every .glb in the chosen folder and all its subfolders; nothing else
   const glbs=[...e.target.files].filter(f=>/\.glb$/i.test(f.name)&&!f.name.startsWith('.'));
   if(!glbs.length){status('No .glb files found in that folder or its subfolders (links/aliases to folders are not followed by the browser — pick the real folder, e.g. CAESARall/data)');return;}
