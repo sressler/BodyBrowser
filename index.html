@@ -31,11 +31,11 @@ label.btn.primary{background:#4f7cff;border-color:#4f7cff;color:#fff;padding:6px
 #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.6;padding:30px;pointer-events:none}
 #msg code{background:#2a2e36;padding:1px 5px;border-radius:4px}
 input[type=file]{display:none}
-#tip{position:absolute;pointer-events:none;background:rgba(10,12,16,.92);color:#fff;padding:3px 8px;border-radius:4px;font-size:12px;display:none;white-space:nowrap}
+#tip{position:absolute;pointer-events:none;background:rgba(10,12,16,.92);color:#fff;padding:3px 8px;border-radius:4px;font-size:12px;display:none;white-space:nowrap;z-index:3}
 .kbadge{font-size:10px;padding:0 4px;border-radius:3px;margin-left:4px;align-self:center}
 .kbadge.ply{background:#3a3f4a;color:#cfd5e0}.kbadge.glb{background:#6a4fd8;color:#fff}
 #list div.sel .kbadge{background:rgba(255,255,255,.25);color:#fff}
-.btag{position:absolute;pointer-events:none;transform:translate(-50%,4px);text-align:center;white-space:pre!important;color:#c9cfdb;font-size:11px;background:rgba(15,17,21,.75);padding:1px 6px;border-radius:3px;white-space:nowrap}
+.btag{position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,4px);text-align:center;white-space:pre!important;color:#c9cfdb;font-size:11px;background:rgba(15,17,21,.75);padding:1px 6px;border-radius:3px;white-space:nowrap}
 #list{user-select:none;-webkit-user-select:none}
 #list div.loading{background:#2a2f3a;color:#9fb3ff}
 #filters{margin-top:8px}
@@ -76,7 +76,7 @@ input[type=file]{display:none}
 .callout.moved{transform:translate(0,-50%);border-left:3px solid;border-right:3px solid}
 .callout.drag{cursor:grabbing;opacity:1;box-shadow:0 0 0 1px #8fa8ff}
 #callSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
 .tapeLbl{position:absolute;pointer-events:none;background:rgba(10,12,16,.9);color:#fff;padding:3px 8px;border-radius:4px;font-size:12px;line-height:1.4;white-space:nowrap;border-left:3px solid #f2c94c;transform:translate(12px,-100%)}
 #defCard{position:absolute;right:10px;bottom:10px;width:330px;max-height:calc(100% - 20px);overflow:auto;background:rgba(20,22,26,.92);border:1px solid #3a3f4a;border-left:3px solid #f2c94c;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45;color:#d7dbe3;z-index:5}
 #defCard .dttl{font-weight:700;color:#fff;font-size:13px;margin-right:24px}
@@ -151,7 +151,6 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <button id="bClearList" title="Remove all scans from the list and the scene">Clear</button>
 <button id="bSamples" title="60 compressed scans built into this page: 15 men and 15 women across the stature range, each standing (a) and seated (b)">Load sample set</button>
 <div style="margin-top:4px">Show: <button class="kind on" data-k="all">All</button><button class="kind" data-k="ply">PLY</button><button class="kind" data-k="glb">GLB</button></div>
-<div class="multi-only compare-also" hidden style="margin-top:4px">Name tags: <button id="bNames" class="on" title="Show or hide the name tag under each body (N)">viewNames</button></div>
 <div style="margin-top:4px"><button id="bSelAll" title="Multi mode: select every scan in the list (as filtered), adding them to the scene">selectAll</button><button id="bDeselAll" title="Multi mode: unselect every scan in the list, removing them all from the scene">deselectAll</button></div>
 <div><button id="bSaveLocal" style="margin-top:4px" title="Save the bodies shown in the 3D view as .glb files in a folder you choose on this computer. Files that already exist there are skipped, never overwritten.">saveLocally</button></div>
 <div><button id="bDownload" disabled style="margin-top:4px" title="Select a scan in the list first">Download 1st selected</button><span class="single-only"> <button id="bRepair" disabled title="Builds a watertight copy of the body shown: only the holes get new triangles; the scan surface, colours and landmarks are kept as they are. The copy is added to the list with R on its name, ready to download; the original is not changed. Then opens Compare: original as A, repaired as B.">Repair</button></span></div>
@@ -173,6 +172,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <div>Tour: <button id="bTourSeq" title="Visit each body in turn, pausing 0.2 s in front of each">Each body</button><button id="bTourRnd" title="Visit randomly chosen bodies until stopped">Random</button><button id="bTourStop">Stop</button></div>
 <div>Fog: <button id="bFog">Off</button> <input type="range" id="fogAmt" min="0" max="100" value="55" style="width:90px;vertical-align:middle" title="Fog strength"></div>
 <div>Demographics: <label style="cursor:pointer"><input type="radio" name="demoOn" value="on" style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">On</label> <label style="cursor:pointer"><input type="radio" name="demoOn" value="off" checked style="display:inline;width:auto;margin:0 2px 0 0;vertical-align:-2px">Off</label> <span class="keys" style="display:inline">(Single mode)</span></div>
+<div class="multi-only compare-also" hidden>Name tags: <button id="bNames" class="on" title="Show or hide the name tag under each body (N)">viewNames</button></div>
 <div>Data: <button id="bShowData" disabled title="Single mode only. Open a page with all the data for the body shown: demographics, manual measurements, scan-extracted measurements and its landmarks">showData</button></div>
 <div class="keys"><span style="color:#8a92a0;font-size:12px" title="Hold Shift to move faster">WASD move · Q/E down/up · Shift fast · R rotate · N names · L landmarks</span></div>
 </section>
@@ -408,6 +408,7 @@ function buildBody(data,file,lms){
       facing=Math.atan2(A.x-B.x,A.z-B.z);}}
   const disc=new THREE.Mesh(discGeo,discMat);disc.position.y=-0.002;disc.visible=false;outer.add(disc);
   const tag=document.createElement('div');tag.className='btag';tag.textContent=showName(file.name);
+  tag.title='Click to hide all name tags (viewNames in the View panel or N shows them again)';tag.onclick=e=>{e.stopPropagation();$('bNames').click();};
   $('pins').appendChild(tag);
   return{file,outer,inner,mesh,lmGroup,lmMesh,disc,tag,H,facing,nLm:(lms||[]).length,
     nv:data.pos.length/3,nt:data.idx.length/3,width:0};
@@ -432,11 +433,11 @@ let gridInfo=null;
 const ANIM_S=0.8;   // seconds for body and camera transitions
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 // ---------- Sorted layout: the two measures, and axes with values and labels ----------
-let sortSel=[-1,-1,-1];   // X and Y measurements of the Sorted layout (Layout panel); -1 until the measurement list is loaded
-function sortMeasures(){return [0,1,2].map(k=>sortSel[k]>=0?sortSel[k]:MEAS.indexOf(DEFAULTS[k]));}
+let sortSel=[null,null,null];   // X, Y, Z measurements of the Sorted layout (Layout panel); -1 = none (not sorted on that axis), null until the list is loaded
+function sortMeasures(){return [0,1,2].map(k=>sortSel[k]!==null?sortSel[k]:MEAS.indexOf(DEFAULTS[k]));}
 function initSortSelects(){
-  const opts=MEAS.map((m,i)=>`<option value="${i}">${shortName(m)}${isLbs(i)?' (lb)':''}</option>`).join('');
-  ['sortX','sortY','sortZ'].forEach((id,k)=>{const el=$(id);el.innerHTML=opts;sortSel[k]=MEAS.indexOf(DEFAULTS[k]);el.value=sortSel[k];
+  const opts=MEAS.map((m,i)=>`<option value="${i}">${shortName(m)}${isLbs(i)?' (lb)':''}</option>`).join('');const optsN='<option value="-1">none</option>'+opts;
+  ['sortX','sortY','sortZ'].forEach((id,k)=>{const el=$(id);el.innerHTML=optsN;sortSel[k]=MEAS.indexOf(DEFAULTS[k]);el.value=sortSel[k];
     el.onchange=()=>{sortSel[k]=+el.value;layout(true);};});}
 const sv=(mi,v)=>v===Infinity||v===null?'no value':isLbs(mi)?`${v.toFixed(0)} lb`:`${v.toFixed(1)}″`;
 const sortAxes=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x9aa3b2}));sortAxes.visible=false;scene.add(sortAxes);
@@ -445,7 +446,7 @@ let showAxes=true;   // Axes button next to Sorted (Layout panel)
 function clearSortAxes(){sortAxes.visible=false;for(const L of sortLabels)L.el.remove();sortLabels=[];}
 // each Sorted axis (x, y, z) can be hidden on its own by clicking one of its labels; viewAxes brings them all back
 let curAx='x',axP={x:[],y:[],z:[]};const hiddenAx=new Set();
-function sortLabel(text,p,cls,tx){const el=document.createElement('div');el.className='slab'+(cls?' '+cls:'');el.textContent=text;
+function sortLabel(text,p,cls,tx){if(!text)return;const el=document.createElement('div');el.className='slab'+(cls?' '+cls:'');el.textContent=text;
   const ax=curAx;el.style.transform=tx;el.style.pointerEvents='auto';el.style.cursor='pointer';el.title='Click to hide this axis (viewAxes shows it again)';
   el.onclick=e=>{e.stopPropagation();hiddenAx.add(ax);applyAxes();};
   $('sortLbl').appendChild(el);sortLabels.push({el,p,ax});}
@@ -455,8 +456,8 @@ function applyAxes(){
   sortAxes.visible=showAxes&&P.length>0;for(const L of sortLabels)L.el.style.display=hiddenAx.has(L.ax)?'none':'';}
 function buildSortAxes(C,m1,m2,{fl,sx,sy,sz,cols,rows}){
   clearSortAxes();
-  const val=(b,mi)=>measOf(b.file,mi),rng=(vs,mi)=>{vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
-  for(const col of C)for(const b of col){const v=val(b,m2);b.sortTxt=sv(m2,v);}
+  const val=(b,mi)=>mi<0?null:measOf(b.file,mi),rng=(vs,mi)=>{if(mi<0)return '';vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
+  for(const col of C)for(const b of col){b.sortTxt=m2<0?'':sv(m2,val(b,m2));}
   axP={x:[],y:[],z:[]};curAx='x';const seg=(a,b)=>axP[curAx].push(...a,...b),x0=-cols*sx/2,x1=cols*sx/2,stepC=Math.ceil(cols/14),stepR=Math.ceil(rows/14);
   if(!fl){   // wall: x axis under the feet, y axis up the left side
     const ya=-0.62,za=0.45,xl=x0-0.1;   // below the name tags of the bottom row
@@ -466,8 +467,8 @@ function buildSortAxes(C,m1,m2,{fl,sx,sy,sz,cols,rows}){
       if(c%stepC===0||c===cols-1)sortLabel(rng(col.map(b=>val(b,m1)),m1),new THREE.Vector3(x,ya-0.08,za),'','translate(-50%,4px)');});
     curAx='y';for(let r=0;r<rows;r++){const y=r*sy+sy*0.4;seg([xl,y,za],[xl-0.08,y,za]);
       if(r%stepR===0||r===rows-1)sortLabel(rng(C.map(col=>col[r]).filter(Boolean).map(b=>val(b,m2)),m2),new THREE.Vector3(xl-0.08,y,za),'','translate(calc(-100% - 4px),-50%)');}
-    curAx='x';sortLabel(`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya-0.08,za),'t','translate(-50%,26px)');
-    curAx='y';sortLabel(`${shortName(MEAS[m2])} ↑   low to high within each column`,new THREE.Vector3(xl,rows*sy+0.1,za),'t','translate(-10%,-130%)');
+    curAx='x';sortLabel(m1<0?'Across: not sorted':`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya-0.08,za),'t','translate(-50%,26px)');
+    curAx='y';sortLabel(m2<0?'Up: not sorted':`${shortName(MEAS[m2])} ↑   low to high within each column`,new THREE.Vector3(xl,rows*sy+0.1,za),'t','translate(-10%,-130%)');
   }else{     // floor: x axis along the front edge, the second axis along the left edge going back
     const zf=(rows/2)*sz+0.1,zb=-(rows/2)*sz-0.1,ya=0.01,xl=x0-0.15;
     seg([x0,ya,zf],[x1+0.3,ya,zf]);seg([x1+0.3,ya,zf],[x1+0.15,ya,zf+0.08]);seg([x1+0.3,ya,zf],[x1+0.15,ya,zf-0.08]);
@@ -476,15 +477,15 @@ function buildSortAxes(C,m1,m2,{fl,sx,sy,sz,cols,rows}){
       if(c%stepC===0||c===cols-1)sortLabel(rng(col.map(b=>val(b,m1)),m1),new THREE.Vector3(x,ya,zf+0.1),'','translate(-50%,4px)');});
     curAx='y';for(let r=0;r<rows;r++){const z=((rows-1)/2-r)*sz;seg([xl,ya,z],[xl-0.1,ya,z]);
       if(r%stepR===0||r===rows-1)sortLabel(rng(C.map(col=>col[r]).filter(Boolean).map(b=>val(b,m2)),m2),new THREE.Vector3(xl-0.1,ya,z),'','translate(calc(-100% - 4px),-50%)');}
-    curAx='x';sortLabel(`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya,zf+0.1),'t','translate(-50%,26px)');
-    curAx='y';sortLabel(`${shortName(MEAS[m2])} →   low to high going back, within each column`,new THREE.Vector3(xl,ya,zb-0.2),'t','translate(-20%,-140%)');
+    curAx='x';sortLabel(m1<0?'Across: not sorted':`${shortName(MEAS[m1])} →   low to high, ${rows} scans per column`,new THREE.Vector3(0,ya,zf+0.1),'t','translate(-50%,26px)');
+    curAx='y';sortLabel(m2<0?'Back: not sorted':`${shortName(MEAS[m2])} →   low to high going back, within each column`,new THREE.Vector3(xl,ya,zb-0.2),'t','translate(-20%,-140%)');
   }
   applyAxes();
 }
 function buildSortCube(X,m1,m2,m3,{k,sp,base,layers}){
   clearSortAxes();
-  const val=(b,mi)=>measOf(b.file,mi),rng=(vs,mi)=>{vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
-  const all=X.flat(2);for(const b of all)b.sortTxt=`${sv(m2,val(b,m2))} · ${sv(m3,val(b,m3))}`;
+  const val=(b,mi)=>mi<0?null:measOf(b.file,mi),rng=(vs,mi)=>{if(mi<0)return '';vs=vs.filter(v=>v!==null);if(!vs.length)return 'no value';const lo=Math.min(...vs),hi=Math.max(...vs);return lo===hi?sv(mi,lo):`${sv(mi,lo)}–${sv(mi,hi)}`;};
+  const all=X.flat(2);for(const b of all)b.sortTxt=[m2,m3].filter(m=>m>=0).map(m=>sv(m,val(b,m))).join(' · ');
   axP={x:[],y:[],z:[]};curAx='x';const seg=(a,b)=>axP[curAx].push(...a,...b),h=k*sp/2,x0=-h-0.15,y0=base,zf=h+0.15,zb=-h-0.15,yt=base+k*sp,step=Math.ceil(k/12);
   // X along the front bottom edge, Z along the left bottom edge going back, Y up the front left corner
   seg([x0,y0,zf],[h+0.4,y0,zf]);seg([h+0.4,y0,zf],[h+0.25,y0,zf+0.08]);seg([h+0.4,y0,zf],[h+0.25,y0,zf-0.08]);
@@ -496,9 +497,9 @@ function buildSortCube(X,m1,m2,m3,{k,sp,base,layers}){
     if(d%step===0||d===k-1)sortLabel(rng(X.flatMap(sl=>sl[d]||[]).map(b=>val(b,m3)),m3),new THREE.Vector3(x0-0.1,y0,z),'','translate(calc(-100% - 4px),-50%)');}
   curAx='y';for(let l=0;l<layers;l++){const y=base+(l+0.5)*sp;seg([x0,y,zf],[x0-0.1,y,zf]);
     if(l%step===0||l===layers-1)sortLabel(rng(X.flatMap(sl=>sl.map(row=>row[l]).filter(Boolean)).map(b=>val(b,m2)),m2),new THREE.Vector3(x0-0.1,y,zf),'','translate(calc(-100% - 4px),-50%)');}
-  curAx='x';sortLabel(`X: ${shortName(MEAS[m1])} →   low to high`,new THREE.Vector3(0,y0,zf+0.1),'t','translate(-50%,26px)');
-  curAx='y';sortLabel(`Y: ${shortName(MEAS[m2])} ↑   low to high`,new THREE.Vector3(x0,yt+0.3,zf),'t','translate(-10%,-130%)');
-  curAx='z';sortLabel(`Z: ${shortName(MEAS[m3])} →   low to high going back`,new THREE.Vector3(x0,y0,zb-0.3),'t','translate(-20%,-140%)');
+  curAx='x';sortLabel(m1<0?'X: not sorted':`X: ${shortName(MEAS[m1])} →   low to high`,new THREE.Vector3(0,y0,zf+0.1),'t','translate(-50%,26px)');
+  curAx='y';sortLabel(m2<0?'Y: not sorted':`Y: ${shortName(MEAS[m2])} ↑   low to high`,new THREE.Vector3(x0,yt+0.3,zf),'t','translate(-10%,-130%)');
+  curAx='z';sortLabel(m3<0?'Z: not sorted':`Z: ${shortName(MEAS[m3])} →   low to high going back`,new THREE.Vector3(x0,y0,zb-0.3),'t','translate(-20%,-140%)');
   applyAxes();
 }
 function layout(refit,animate=true){
@@ -559,7 +560,7 @@ function layout(refit,animate=true){
     }else if(arrange==='sorted'&&sortPlane==='cube'){
       // sorted cube: k slabs of equal count by X (left → right); each slab split into k rows by Z (front → back);
       // each row stacked by Y (bottom → top). Scans with no value go last.
-      const [m1,m2,m3]=sortMeasures(),key=(b,mi)=>{const v=measOf(b.file,mi);return v===null?Infinity:v;},cmp1=(a,b)=>a<b?-1:a>b?1:0;
+      const [m1,m2,m3]=sortMeasures(),key=(b,mi)=>{if(mi<0)return 0;const v=measOf(b.file,mi);return v===null?Infinity:v;},cmp1=(a,b)=>a<b?-1:a>b?1:0;
       const k=Math.ceil(Math.cbrt(n)-1e-9),sp=Math.max(cw,ch,Math.max(...vis.map(b=>b.depth))+0.4);
       const by=(arr,...ms)=>[...arr].sort((a,b)=>{for(const m of ms){const c=cmp1(key(a,m),key(b,m));if(c)return c;}return 0;});
       const split=(arr,parts)=>{const out=[],per=Math.ceil(arr.length/parts);for(let i=0;i<parts;i++)out.push(arr.slice(i*per,(i+1)*per));return out;};
@@ -573,7 +574,7 @@ function layout(refit,animate=true){
     }else if(arrange==='sorted'){
       // ranked grid: columns are equal-count groups by measure 1 (low → high, left → right); each column is then
       // sorted by measure 2 (low → high, upward on the wall, front → back on the floor). Scans with no value go last.
-      const [m1,m2]=sortMeasures(),key=(b,mi)=>{const v=measOf(b.file,mi);return v===null?Infinity:v;},cmp1=(a,b)=>a<b?-1:a>b?1:0;
+      const [m1,m2]=sortMeasures(),key=(b,mi)=>{if(mi<0)return 0;const v=measOf(b.file,mi);return v===null?Infinity:v;},cmp1=(a,b)=>a<b?-1:a>b?1:0;
       const fl=sortPlane==='floor',sx=cw,sy=ch,sz=Math.max(...vis.map(b=>b.depth))+0.5;
       let cols=fl?Math.ceil(Math.sqrt(n*sz/sx*1.3)):Math.round(Math.sqrt(n*cam.aspect*ch/cw));cols=Math.max(1,Math.min(cols,n));
       const rows=Math.ceil(n/cols);cols=Math.ceil(n/rows);   // every column full except perhaps the last
@@ -602,7 +603,7 @@ function layout(refit,animate=true){
   $('sortRow').hidden=!(mode==='multi'&&arrange==='sorted');
   if(!(gridInfo&&gridInfo.sorted))clearSortAxes();
   $('bAxes').disabled=arrange!=='sorted';
-  {const [m1,m2,m3]=sortMeasures(),nm=m=>m>=0?shortName(MEAS[m]):'—';$('sortZRow').hidden=sortPlane!=='cube';
+  {const [m1,m2,m3]=sortMeasures(),nm=m=>m>=0?shortName(MEAS[m]):'none';$('sortZRow').hidden=sortPlane!=='cube';
    $('sortInfo').textContent=sortPlane==='cube'?`Across: ${nm(m1)} · Up: ${nm(m2)} · Back: ${nm(m3)}`:`Across: ${nm(m1)} · ${sortPlane==='floor'?'Back':'Up'}: ${nm(m2)}`;}
   for(const b of bodies){const t=showName(b.file.name)+(gridInfo&&gridInfo.sorted&&b.sortTxt?'\n'+b.sortTxt:'');if(mode==='multi'&&b.tag.textContent!==t)b.tag.textContent=t;}   // sorted: the 2nd measure's value on a second line
   // start each body that was already on screen from its old spot and let animateBodies() move it
