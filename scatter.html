@@ -15,7 +15,7 @@ h1{font-size:clamp(22px,3vw,30px);margin:0 0 2px;line-height:1.15}
 .units{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-left:auto}
 .units button{font:500 13px system-ui,sans-serif;padding:3px 10px;border:0;background:transparent;color:var(--ink);cursor:pointer}
 .units button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-svg{display:block;width:100%;height:auto;background:var(--bg)}
+svg{display:block;width:100%;height:auto;background:var(--bg);cursor:grab;user-select:none;touch-action:none}svg.drag{cursor:grabbing}
 .ax{stroke:var(--mut);stroke-width:1}.gridl{stroke:var(--line);stroke-width:1}
 .tk{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}.ttl{fill:var(--ink);font-size:14px;font-weight:600}
 .pt{stroke:none}
@@ -39,7 +39,9 @@ td{border-bottom:1px solid var(--line);padding:6px 12px 6px 0;font-variant-numer
  <label id="lvlL" hidden title="Share of subjects the ellipse is expected to hold">Ellipse <select id="oLvl"><option value="0.90">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></label>
  <label id="caseL" hidden title="The 8 points where the ellipse meets its axes and their diagonals, with the nearest subject to each"><input type="checkbox" id="oCase" checked>Boundary cases</label>
  <label><input type="checkbox" id="oSex">Separate men and women</label>
- <span class="units" role="group" aria-label="Units"><button id="uIn" aria-pressed="true">in / lb</button><button id="uCm" aria-pressed="false">cm / kg</button></span>
+ <button id="bReset" title="Back to the whole plot (or double-click the plot)" style="font:500 13px system-ui,sans-serif;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer">Reset view</button>
+ <span style="color:var(--mut);font-size:12px">Scroll to zoom · drag to pan · double-click to reset</span>
+ <span class="units" role="group" aria-label="Units"><button id="uIn" aria-pressed="false">in / lb</button><button id="uCm" aria-pressed="true">cm / kg</button></span>
 </div>
 <div id="plot"></div>
 <div id="stats"></div>
@@ -58,14 +60,14 @@ function init(){
   $('#bar').hidden=false;$('#notes').hidden=false;$('#oSex').checked=!!D.bySex;
   const hasSex=D.points.some(p=>p[2]);if(!hasSex){$('#oSex').checked=false;$('#oSex').parentNode.hidden=true;}
   document.title=`${D.mode==='cases'?'Boundary dot plot: ':''}${D.y.name} vs ${D.x.name} · CAESAR™`;
-  let metric=false;
+  let metric=true,view=null,dom=null;const GEO={W:1100,H:680,L:78,R:24,T:20,B:62};   // view: zoomed/panned [x0,x1,y0,y1], null = whole plot
   const conv=u=>metric?(u==='lb'?0.45359237:2.54):1,uName=u=>metric?(u==='lb'?'kg':'cm'):u;
   const CASES=D.mode==='cases';
   if(CASES){for(const id of ['#oReg','#oCI','#oPI','#oEll'])$(id).parentNode.hidden=true;$('#lvlL').hidden=false;$('#caseL').hidden=false;
-    $('#notes').innerHTML='The <b>boundary ellipse</b> holds the chosen share of subjects (95% to start) if the two measurements are bivariate normal: it is centred on the means and shaped by the covariance of the data, with radius √χ² (2 degrees of freedom: 4.605 for 90%, 5.991 for 95%, 9.210 for 99%). The <b>boundary cases</b> are the 8 points where the ellipse meets its two axes and the diagonals between them (numbered from the high end of the major axis, counter-clockwise); the ring marks the measured subject closest to each, in standard-deviation units. Values come from the manual measurements of the CAESAR survey; subjects missing either measurement are left out.';}
+    $('#notes').innerHTML='The <b>boundary ellipse</b> holds the chosen share of subjects (95% to start) if the two measurements are bivariate normal: it is centred on the means and shaped by the covariance of the data, with radius √χ² (2 degrees of freedom: 4.605 for 90%, 5.991 for 95%, 9.210 for 99%). The <b>boundary cases</b> are the 8 points where the ellipse meets its two axes and the diagonals between them, worked out on standardized values so they do not change with the units (numbered from the high end of the major axis, counter-clockwise); the ring marks the measured subject closest to each, in standard-deviation units. Values come from the manual measurements of the CAESAR survey; subjects missing either measurement are left out.';}
   for(const id of ['#oReg','#oCI','#oPI','#oEll','#oSex','#oLvl','#oCase'])$(id).onchange=draw;
-  $('#uIn').onclick=()=>{metric=false;$('#uIn').setAttribute('aria-pressed',true);$('#uCm').setAttribute('aria-pressed',false);draw();};
-  $('#uCm').onclick=()=>{metric=true;$('#uCm').setAttribute('aria-pressed',true);$('#uIn').setAttribute('aria-pressed',false);draw();};
+  $('#uIn').onclick=()=>{metric=false;view=null;$('#uIn').setAttribute('aria-pressed',true);$('#uCm').setAttribute('aria-pressed',false);draw();};
+  $('#uCm').onclick=()=>{metric=true;view=null;$('#uCm').setAttribute('aria-pressed',true);$('#uIn').setAttribute('aria-pressed',false);draw();};
   // Student t quantile (two-sided 95%): a table up to df 30, then the Cornish-Fisher expansion around z (error < 0.0001)
   const T30=[12.7062,4.3027,3.1824,2.7764,2.5706,2.4469,2.3646,2.3060,2.2622,2.2281,2.2010,2.1788,2.1604,2.1448,2.1314,2.1199,2.1098,2.1009,2.0930,2.0860,2.0796,2.0739,2.0687,2.0639,2.0595,2.0555,2.0518,2.0484,2.0452,2.0423];   // exact values for df 1–30
   const t975=df=>{const z=1.959963985,z3=z**3,z5=z**5,z7=z**7;if(df<1)return NaN;if(df<=30)return T30[df-1];
@@ -83,9 +85,11 @@ function init(){
     const unk=bySex?P.filter(p=>p[2]!=='M'&&p[2]!=='F'):[];
     groups.forEach(g=>g.f=fit(g.P));
     const lvl=+$('#oLvl').value,chi=CASES?{0.9:4.605,0.95:5.991,0.99:9.21}[lvl]:5.991,showEll=CASES||$('#oEll').checked;
-    const ellPts=(f,m)=>{const [a,b,c]=f.cov,tr=(a+c)/2,dt=Math.sqrt(((a-c)/2)**2+b*b),l1=tr+dt,l2=Math.max(0,tr-dt);
-      const v1=Math.abs(b)<1e-12?(a>=c?[1,0]:[0,1]):(()=>{const x=b,y=l1-a,h=Math.hypot(x,y);return [x/h,y/h];})(),v2=[-v1[1],v1[0]],k=Math.sqrt(chi);
-      const out=[];for(let i=0;i<m;i++){const u=2*Math.PI*i/m,ex=k*Math.sqrt(l1)*Math.cos(u),ey=k*Math.sqrt(l2)*Math.sin(u);out.push([f.mx+ex*v1[0]+ey*v2[0],f.my+ex*v1[1]+ey*v2[1]]);}return out;};
+    // ellipse points worked out on standardized values (correlation matrix), so the boundary cases do not depend on the units shown
+    const ellPts=(f,m)=>{const sx=Math.sqrt(f.cov[0]),sy=Math.sqrt(f.cov[2]),r=f.cov[1]/(sx*sy),k=Math.sqrt(chi);
+      const l1=1+Math.abs(r),l2=Math.max(0,1-Math.abs(r)),v1=r>=0?[Math.SQRT1_2,Math.SQRT1_2]:[Math.SQRT1_2,-Math.SQRT1_2],v2=[-v1[1],v1[0]];
+      const out=[];for(let i=0;i<m;i++){const u=2*Math.PI*i/m,ex=k*Math.sqrt(l1)*Math.cos(u),ey=k*Math.sqrt(l2)*Math.sin(u);
+        out.push([f.mx+sx*(ex*v1[0]+ey*v2[0]),f.my+sy*(ex*v1[1]+ey*v2[1])]);}return out;};
     if(CASES)groups.forEach(G=>{const f=G.f,sx=Math.sqrt(f.cov[0]),sy=Math.sqrt(f.cov[2]);
       G.cases=ellPts(f,8).map((c,i)=>{let best=null,bd=Infinity;for(const p of G.P){const d=((p[0]-c[0])/sx)**2+((p[1]-c[1])/sy)**2;if(d<bd){bd=d;best=p;}}return {i:i+1,x:c[0],y:c[1],near:best,dist:Math.sqrt(bd)};});
       const [a,b,c]=f.cov,det=a*c-b*b;G.inside=G.P.filter(p=>{const dx=p[0]-f.mx,dy=p[1]-f.my;return (c*dx*dx-2*b*dx*dy+a*dy*dy)/det<=chi;}).length;});
@@ -98,7 +102,8 @@ function init(){
     if(!CASES&&$('#oPI').checked)for(const G of groups){const f=G.f;if(f.n<3)continue;for(const x of [Math.min(...G.P.map(p=>p[0])),Math.max(...G.P.map(p=>p[0]))]){
       const h=f.t*f.s*Math.sqrt(1+1/f.n+(x-f.mx)**2/f.sxx),yh=f.a+f.b*x;y0=Math.min(y0,yh-h);y1=Math.max(y1,yh+h);}}
     const px=(x1-x0)*0.06||1,py=(y1-y0)*0.06||1;x0-=px;x1+=px;y0-=py;y1+=py;
-    const W=1100,H=680,L=78,R=24,T=20,B=62,iw=W-L-R,ih=H-T-B;
+    if(view)[x0,x1,y0,y1]=view;dom=[x0,x1,y0,y1];
+    const {W,H,L,R,T,B}=GEO,iw=W-L-R,ih=H-T-B;
     const X=v=>L+(v-x0)/(x1-x0)*iw,Y=v=>T+ih-(v-y0)/(y1-y0)*ih;
     const nice=(lo,hi,n=8)=>{const st=Math.pow(10,Math.floor(Math.log10((hi-lo)/n))),m=[1,2,2.5,5,10].find(m=>(hi-lo)/(st*m)<=n)*st;const out=[];for(let v=Math.ceil(lo/m)*m;v<=hi+1e-9;v+=m)out.push(+v.toFixed(6));return out;};
     const fmt=v=>Math.abs(v)>=100?v.toFixed(0):v.toFixed(1);
@@ -119,8 +124,9 @@ function init(){
       if(!CASES&&$('#oReg').checked)g+=`<line x1="${X(lo)}" y1="${Y(f.a+f.b*lo)}" x2="${X(hi)}" y2="${Y(f.a+f.b*hi)}" stroke="${G.c}" stroke-width="2.5"/>`;
       if(showEll)g+=`<polygon points="${ellPts(f,120).map(q=>`${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ')}" fill="${CASES?G.c:'none'}" fill-opacity="${CASES?.06:0}" stroke="${G.c}" stroke-width="2" ${CASES?'':'stroke-dasharray="2 3"'}/>`;
       if(CASES&&$('#oCase').checked)for(const C of G.cases){
-        if(C.near)g+=`<circle cx="${X(C.near[0]).toFixed(1)}" cy="${Y(C.near[1]).toFixed(1)}" r="7" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
-        g+=`<circle cx="${X(C.x).toFixed(1)}" cy="${Y(C.y).toFixed(1)}" r="9" fill="${G.c}" stroke="var(--bg)" stroke-width="1.5"/><text x="${X(C.x).toFixed(1)}" y="${(Y(C.y)+4).toFixed(1)}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">${C.i}</text>`;}}
+        const nt=C.near?`${C.near[3]}: ${D.x.name} ${fmt(C.near[0])}, ${D.y.name} ${fmt(C.near[1])}`:'';
+        if(C.near)g+=`<circle cx="${X(C.near[0]).toFixed(1)}" cy="${Y(C.near[1]).toFixed(1)}" r="7" fill="transparent" stroke="var(--ink)" stroke-width="1.6" data-t="${G.l} boundary case ${C.i}, nearest subject — ${nt}"/>`;
+        g+=`<g data-t="${G.l} boundary case ${C.i}: ${D.x.name} ${fmt(C.x)}, ${D.y.name} ${fmt(C.y)} · nearest subject ${nt}"><circle cx="${X(C.x).toFixed(1)}" cy="${Y(C.y).toFixed(1)}" r="9" fill="${G.c}" stroke="var(--bg)" stroke-width="1.5"/><text x="${X(C.x).toFixed(1)}" y="${(Y(C.y)+4).toFixed(1)}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff;pointer-events:none">${C.i}</text></g>`;}}
     g+=`</g>`;
     // legend
     let ly=T+12;for(const G of groups){g+=`<circle cx="${L+16}" cy="${ly-4}" r="5" fill="${G.c}"/><text class="leg" x="${L+28}" y="${ly}">${G.l} (n = ${G.f.n})</text>`;ly+=20;}
@@ -136,9 +142,26 @@ function init(){
       groups.map(G=>{const f=G.f;return `<tr><td><span class="sw" style="background:${G.c}"></span>${G.l}</td><td>${f.n}</td><td>${fmt(f.mx)} ${ux}</td><td>${fmt(f.my)} ${uy}</td><td>${D.y.name} = ${f.a.toFixed(2)} ${sg(f.b)} × ${D.x.name}</td><td>${f.r.toFixed(3)}</td><td>${(f.r*f.r).toFixed(3)}</td><td>${f.s.toFixed(2)} ${uy}</td></tr>`;}).join('')+'</tbody></table>';
   }
   const tip=$('#tip');
-  $('#plot').addEventListener('mousemove',e=>{const c=e.target.closest('circle.pt');if(!c){tip.style.display='none';return;}
-    const [id,x,y]=c.dataset.i.split('|');tip.textContent=`${id}: ${D.x.name} ${x}, ${D.y.name} ${y}`;tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px';});
+  $('#plot').addEventListener('mousemove',e=>{if(drag)return;const c=e.target.closest('[data-i],[data-t]');if(!c){tip.style.display='none';return;}
+    if(c.dataset.t)tip.textContent=c.dataset.t;else{const [id,x,y]=c.dataset.i.split('|');tip.textContent=`${id}: ${D.x.name} ${x}, ${D.y.name} ${y}`;}tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px';});
   $('#plot').addEventListener('mouseleave',()=>tip.style.display='none');
+  // zoom (wheel, around the pointer) and pan (drag); the plot is redrawn at most once per frame
+  let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});};
+  const toData=e=>{const svg=$('#plot svg'),r=svg.getBoundingClientRect(),k=GEO.W/r.width,iw=GEO.W-GEO.L-GEO.R,ih=GEO.H-GEO.T-GEO.B;
+    const vx=(e.clientX-r.left)*k,vy=(e.clientY-r.top)*k;return {fx:(vx-GEO.L)/iw,fy:(GEO.T+ih-vy)/ih,k,iw,ih};};
+  $('#plot').addEventListener('wheel',e=>{if(!dom||!$('#plot svg'))return;e.preventDefault();
+    const {fx,fy}=toData(e),f=Math.exp(Math.max(-0.5,Math.min(0.5,e.deltaY*0.0015))),[x0,x1,y0,y1]=dom;
+    const cx=x0+fx*(x1-x0),cy=y0+fy*(y1-y0);view=[cx+(x0-cx)*f,cx+(x1-cx)*f,cy+(y0-cy)*f,cy+(y1-cy)*f];redraw();},{passive:false});
+  let drag=null;
+  $('#plot').addEventListener('pointerdown',e=>{if(!dom||e.button!==0)return;const svg=$('#plot svg');if(!svg)return;
+    drag={x:e.clientX,y:e.clientY,d:dom.slice(),...toData(e)};svg.classList.add('drag');$('#plot').setPointerCapture(e.pointerId);tip.style.display='none';});
+  $('#plot').addEventListener('pointermove',e=>{if(!drag)return;const [x0,x1,y0,y1]=drag.d;
+    const dx=(e.clientX-drag.x)*drag.k/drag.iw*(x1-x0),dy=(e.clientY-drag.y)*drag.k/drag.ih*(y1-y0);
+    view=[x0-dx,x1-dx,y0+dy,y1+dy];redraw();});
+  const endDrag=()=>{drag=null;const svg=$('#plot svg');if(svg)svg.classList.remove('drag');};
+  $('#plot').addEventListener('pointerup',endDrag);$('#plot').addEventListener('pointercancel',endDrag);
+  $('#plot').addEventListener('dblclick',()=>{view=null;draw();});
+  $('#bReset').onclick=()=>{view=null;draw();};
   draw();
 }
 }
