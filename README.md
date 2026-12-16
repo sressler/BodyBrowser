@@ -14,6 +14,7 @@ By Sandy Ressler.
 | --- | --- |
 | `index.html` | The browser: one self-contained page. The measurement and sex tables for all 4,459 subjects are built in. |
 | `help.html` | The help page linked from the browser. |
+| `scatter.html` | The page **Plot scatterplot** opens (Statistics panel): the scatterplot with regression lines, 95% confidence and prediction bands and 95% ellipses. |
 | `showdata.html` | The page the **showData** button opens: all the data for one subject and scan (`showdata.html?scan=csr0250a`). |
 | `bodydata/*.txt` | The data behind showData for all subjects of the a1–a21 and b1–b21 folders: demographics (without date of birth), manual measurements, extracted standing and seated measurements, and the `a` and `b` landmark files, as JSON, 100 subject numbers per file (`csr0001.txt`, …, `nl1001.txt`, …). |
 | `samples/*.txt` | The built-in sample set: 60 light scans (30 subjects, each with a standing *a* and a seated *b* scan; names end in `C`, e.g. `csr0250aC`). Each is a GLB simplified to about 10% of the triangles, stored as base64 text because the Claude artifact host does not serve `.glb` files. |
@@ -130,6 +131,7 @@ The 3D view fills most of the window. Around it are three things:
 | **View** | Front/Side/Back/Top, Auto-rotate, Fit all, Tour, Fog, viewNames (Multi and Compare), Demographics On/Off and showData (Single mode), and a reminder of the flying keys (section 6). |
 | **Landmarks** | Show, X-ray, Clear labels, ShowAll, the callout distance, the sphere size and the region colours (section 7). |
 | **Layout** | The settings for the current mode: in Multi, Line/Floor/Wall/Cube/Sorted, Cube outline, Sorted on, the Sorted X, Y (and, for a sorted Cube, Z) measurements and the viewAxes button (section 4); in Compare, Position, Separation and the A and B slots (section 5). In Single and Ranger it says where their controls are. |
+| **Statistics** | Bivariate scatterplot: pick an X and a Y measurement and which subjects to plot (all CAESAR subjects, the scans in the list as filtered, or the bodies shown), and whether to separate men and women; **Plot scatterplot** opens the plot in a new page (over the view when new tabs are blocked or inside a claude.ai preview). The page draws each subject as a point (hover for its scan name and values) with, per group, the least-squares regression line, its 95% confidence band, an optional 95% prediction band and the 95% ellipse of the data, and a table of n, means, the regression equation, r, R² and the residual SD. It has an in/lb ↔ cm/kg switch. |
 | **Help** | Opens this page. |
 
 ### 2. The file list

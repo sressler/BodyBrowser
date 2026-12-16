@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bivariate scatterplot · CAESAR™</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101214);--ink:light-dark(#14171a,#eef1f3);--mut:light-dark(#5b646c,#9aa4ad);--line:light-dark(#d5dbe0,#2a3036);--soft:light-dark(#f3f5f7,#181c20);
+  --all:#4f7cff;--M:#3b82f6;--F:#e2558c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px clamp(14px,3vw,28px) 40px}
+h1{font-size:clamp(22px,3vw,30px);margin:0 0 2px;line-height:1.15}
+.sub{color:var(--mut);margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 10px;background:var(--soft);border:1px solid var(--line);border-radius:8px;margin-bottom:12px;font-size:14px}
+.bar label{cursor:pointer;white-space:nowrap}.bar input{vertical-align:-2px;margin:0 4px 0 0}
+.units{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-left:auto}
+.units button{font:500 13px system-ui,sans-serif;padding:3px 10px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.units button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+svg{display:block;width:100%;height:auto;background:var(--bg)}
+.ax{stroke:var(--mut);stroke-width:1}.gridl{stroke:var(--line);stroke-width:1}
+.tk{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}.ttl{fill:var(--ink);font-size:14px;font-weight:600}
+.pt{stroke:none}
+.leg{font-size:13px;fill:var(--ink)}
+table{border-collapse:collapse;margin-top:14px;font-size:14px;width:100%}
+th{text-align:left;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:6px 12px 6px 0}
+td{border-bottom:1px solid var(--line);padding:6px 12px 6px 0;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#tip{position:fixed;pointer-events:none;background:rgba(10,12,16,.92);color:#fff;padding:3px 8px;border-radius:4px;font-size:12px;display:none;white-space:nowrap}
+.notes{color:var(--mut);font-size:13px;max-width:90ch;margin-top:14px}
+.msg{padding:60px 0;font-size:18px}
+</style></head><body>
+<div class="wrap">
+<h1 id="h">Bivariate scatterplot</h1>
+<p class="sub" id="sub"></p>
+<div class="bar" id="bar" hidden>
+ <label><input type="checkbox" id="oReg" checked>Regression line</label>
+ <label title="95% confidence interval for the mean of Y at each X"><input type="checkbox" id="oCI" checked>95% confidence band</label>
+ <label title="95% prediction interval: where 95% of individual subjects are expected to fall at each X"><input type="checkbox" id="oPI">95% prediction band</label>
+ <label title="95% confidence ellipse of the data (bivariate normal)"><input type="checkbox" id="oEll" checked>95% ellipse</label>
+ <label><input type="checkbox" id="oSex">Separate men and women</label>
+ <span class="units" role="group" aria-label="Units"><button id="uIn" aria-pressed="true">in / lb</button><button id="uCm" aria-pressed="false">cm / kg</button></span>
+</div>
+<div id="plot"></div>
+<div id="stats"></div>
+<p class="notes" id="notes" hidden>Regression is ordinary least squares of Y on X. The <b>95% confidence band</b> is the interval for the mean of Y at each X, ŷ ± t·s·√(1/n + (x−x̄)²/Sxx); the <b>95% prediction band</b> is the interval for an individual subject, ŷ ± t·s·√(1 + 1/n + (x−x̄)²/Sxx), with t from Student's t at n−2 degrees of freedom. The <b>95% ellipse</b> is the region expected to hold 95% of subjects if X and Y are bivariate normal (mean and covariance of the data, χ² with 2 degrees of freedom = 5.991). Values come from the manual measurements of the CAESAR survey; subjects missing either measurement are left out.</p>
+</div>
+<div id="tip"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+let D=null;
+try{D=(window.opener&&window.opener.__bbScatter)||(window.parent!==window&&window.parent.__bbScatter)||null;}catch(_){}
+if(!D){$('#plot').innerHTML='<p class="msg">Open this page from Body Browser: Statistics → Bivariate scatterplot → Plot scatterplot.</p>';}
+else init();
+function init(){
+  D=JSON.parse(JSON.stringify(D));   // own copy, so the page keeps working if Body Browser changes
+  $('#bar').hidden=false;$('#notes').hidden=false;$('#oSex').checked=!!D.bySex;
+  const hasSex=D.points.some(p=>p[2]);if(!hasSex){$('#oSex').checked=false;$('#oSex').parentNode.hidden=true;}
+  document.title=`${D.y.name} vs ${D.x.name} · CAESAR™`;
+  let metric=false;
+  const conv=u=>metric?(u==='lb'?0.45359237:2.54):1,uName=u=>metric?(u==='lb'?'kg':'cm'):u;
+  for(const id of ['#oReg','#oCI','#oPI','#oEll','#oSex'])$(id).onchange=draw;
+  $('#uIn').onclick=()=>{metric=false;$('#uIn').setAttribute('aria-pressed',true);$('#uCm').setAttribute('aria-pressed',false);draw();};
+  $('#uCm').onclick=()=>{metric=true;$('#uCm').setAttribute('aria-pressed',true);$('#uIn').setAttribute('aria-pressed',false);draw();};
+  // Student t quantile (two-sided 95%): a table up to df 30, then the Cornish-Fisher expansion around z (error < 0.0001)
+  const T30=[12.7062,4.3027,3.1824,2.7764,2.5706,2.4469,2.3646,2.3060,2.2622,2.2281,2.2010,2.1788,2.1604,2.1448,2.1314,2.1199,2.1098,2.1009,2.0930,2.0860,2.0796,2.0739,2.0687,2.0639,2.0595,2.0555,2.0518,2.0484,2.0452,2.0423];   // exact values for df 1–30
+  const t975=df=>{const z=1.959963985,z3=z**3,z5=z**5,z7=z**7;if(df<1)return NaN;if(df<=30)return T30[df-1];
+    return z+(z3+z)/(4*df)+(5*z5+16*z3+3*z)/(96*df*df)+(3*z7+19*z5+17*z3-15*z)/(384*df**3);};
+  function fit(P){const n=P.length;let mx=0,my=0;for(const p of P){mx+=p[0];my+=p[1];}mx/=n;my/=n;
+    let sxx=0,syy=0,sxy=0;for(const p of P){const dx=p[0]-mx,dy=p[1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy;}
+    const b=sxx?sxy/sxx:0,a=my-b*mx,sse=Math.max(0,syy-b*sxy),s=n>2?Math.sqrt(sse/(n-2)):NaN,r=sxx&&syy?sxy/Math.sqrt(sxx*syy):NaN;
+    return {n,mx,my,sxx,syy,sxy,a,b,s,r,t:t975(n-2),cov:[sxx/(n-1),sxy/(n-1),syy/(n-1)]};}
+  function draw(){
+    const kx=conv(D.x.unit),ky=conv(D.y.unit),ux=uName(D.x.unit),uy=uName(D.y.unit);
+    const P=D.points.map(p=>[p[0]*kx,p[1]*ky,p[2],p[3]]);
+    const bySex=$('#oSex').checked;
+    const groups=bySex?[['M','Men','var(--M)'],['F','Women','var(--F)']].map(([k,l,c])=>({k,l,c,P:P.filter(p=>p[2]===k)})).filter(g=>g.P.length>=3)
+                       :[{k:'all',l:'All',c:'var(--all)',P}];
+    const unk=bySex?P.filter(p=>p[2]!=='M'&&p[2]!=='F'):[];
+    groups.forEach(g=>g.f=fit(g.P));
+    $('#h').textContent=`${D.y.name} vs ${D.x.name}`;
+    $('#sub').textContent=`${D.set} · ${P.length} subjects with both measurements${unk.length?` (${unk.length} without a recorded sex shown in grey)`:''}`;
+    // scales: data range padded, plus ellipses
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
+    if($('#oEll').checked)for(const G of groups){const f=G.f;if(f.n<3)continue;const hx=Math.sqrt(5.991*f.cov[0]),hy=Math.sqrt(5.991*f.cov[2]);   // keep the whole ellipse in view
+      x0=Math.min(x0,f.mx-hx);x1=Math.max(x1,f.mx+hx);y0=Math.min(y0,f.my-hy);y1=Math.max(y1,f.my+hy);}
+    if($('#oPI').checked)for(const G of groups){const f=G.f;if(f.n<3)continue;for(const x of [Math.min(...G.P.map(p=>p[0])),Math.max(...G.P.map(p=>p[0]))]){
+      const h=f.t*f.s*Math.sqrt(1+1/f.n+(x-f.mx)**2/f.sxx),yh=f.a+f.b*x;y0=Math.min(y0,yh-h);y1=Math.max(y1,yh+h);}}
+    const px=(x1-x0)*0.06||1,py=(y1-y0)*0.06||1;x0-=px;x1+=px;y0-=py;y1+=py;
+    const W=1100,H=680,L=78,R=24,T=20,B=62,iw=W-L-R,ih=H-T-B;
+    const X=v=>L+(v-x0)/(x1-x0)*iw,Y=v=>T+ih-(v-y0)/(y1-y0)*ih;
+    const nice=(lo,hi,n=8)=>{const st=Math.pow(10,Math.floor(Math.log10((hi-lo)/n))),m=[1,2,2.5,5,10].find(m=>(hi-lo)/(st*m)<=n)*st;const out=[];for(let v=Math.ceil(lo/m)*m;v<=hi+1e-9;v+=m)out.push(+v.toFixed(6));return out;};
+    const fmt=v=>Math.abs(v)>=100?v.toFixed(0):v.toFixed(1);
+    let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatterplot of ${D.y.name} against ${D.x.name}"><defs><clipPath id="cp"><rect x="${L}" y="${T}" width="${iw}" height="${ih}"/></clipPath></defs>`;
+    for(const v of nice(x0,x1))g+=`<line class="gridl" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T+ih}"/><text class="tk" x="${X(v)}" y="${T+ih+18}" text-anchor="middle">${fmt(v)}</text>`;
+    for(const v of nice(y0,y1))g+=`<line class="gridl" x1="${L}" x2="${L+iw}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${L-8}" y="${Y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+    g+=`<line class="ax" x1="${L}" x2="${L+iw}" y1="${T+ih}" y2="${T+ih}"/><line class="ax" x1="${L}" x2="${L}" y1="${T}" y2="${T+ih}"/>`;
+    g+=`<text class="ttl" x="${L+iw/2}" y="${H-14}" text-anchor="middle">${D.x.name} (${ux})</text><text class="ttl" transform="translate(18 ${T+ih/2}) rotate(-90)" text-anchor="middle">${D.y.name} (${uy})</text>`;
+    g+=`<g clip-path="url(#cp)">`;
+    const r=P.length>2000?1.8:P.length>500?2.4:3.4,op=P.length>2000?.35:P.length>500?.5:.75;
+    for(const p of unk)g+=`<circle class="pt" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${r}" fill="#888" fill-opacity="${op}" data-i="${p[3]}|${fmt(p[0])}|${fmt(p[1])}"/>`;
+    for(const G of groups)for(const p of G.P)g+=`<circle class="pt" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${r}" fill="${G.c}" fill-opacity="${op}" data-i="${p[3]}|${fmt(p[0])}|${fmt(p[1])}"/>`;
+    for(const G of groups){const f=G.f;if(f.n<3)continue;
+      const xs=[],lo=Math.min(...G.P.map(p=>p[0])),hi=Math.max(...G.P.map(p=>p[0]));for(let i=0;i<=80;i++)xs.push(lo+(hi-lo)*i/80);
+      const band=k=>{const up=[],dn=[];for(const x of xs){const yh=f.a+f.b*x,h=f.t*f.s*Math.sqrt(k+1/f.n+(x-f.mx)**2/f.sxx);up.push(`${X(x).toFixed(1)},${Y(yh+h).toFixed(1)}`);dn.push(`${X(x).toFixed(1)},${Y(yh-h).toFixed(1)}`);}return [up,dn];};
+      if($('#oPI').checked){const [u,d]=band(1);g+=`<polyline points="${u.join(' ')}" fill="none" stroke="${G.c}" stroke-width="1.5" stroke-dasharray="6 4"/><polyline points="${d.join(' ')}" fill="none" stroke="${G.c}" stroke-width="1.5" stroke-dasharray="6 4"/>`;}
+      if($('#oCI').checked){const [u,d]=band(0);g+=`<polygon points="${u.join(' ')} ${d.reverse().join(' ')}" fill="${G.c}" fill-opacity=".22" stroke="${G.c}" stroke-opacity=".6" stroke-width="1"/>`;}
+      if($('#oReg').checked)g+=`<line x1="${X(lo)}" y1="${Y(f.a+f.b*lo)}" x2="${X(hi)}" y2="${Y(f.a+f.b*hi)}" stroke="${G.c}" stroke-width="2.5"/>`;
+      if($('#oEll').checked){const [a,b,c]=f.cov,tr=(a+c)/2,dt=Math.sqrt(((a-c)/2)**2+b*b),l1=tr+dt,l2=Math.max(0,tr-dt),th=Math.atan2(l1-a,b||1e-12),k=Math.sqrt(5.991);
+        const pts=[];for(let i=0;i<=120;i++){const u=2*Math.PI*i/120,ex=k*Math.sqrt(l1)*Math.cos(u),ey=k*Math.sqrt(l2)*Math.sin(u);
+          const vx=Math.abs(b)<1e-12?(a>=c?[1,0]:[0,1]):[Math.cos(th),Math.sin(th)];const x=f.mx+ex*vx[0]-ey*vx[1],y=f.my+ex*vx[1]+ey*vx[0];pts.push(`${X(x).toFixed(1)},${Y(y).toFixed(1)}`);}
+        g+=`<polygon points="${pts.join(' ')}" fill="none" stroke="${G.c}" stroke-width="2" stroke-dasharray="2 3"/>`;}}
+    g+=`</g>`;
+    // legend
+    let ly=T+12;for(const G of groups){g+=`<circle cx="${L+16}" cy="${ly-4}" r="5" fill="${G.c}"/><text class="leg" x="${L+28}" y="${ly}">${G.l} (n = ${G.f.n})</text>`;ly+=20;}
+    g+=`</svg>`;$('#plot').innerHTML=g;
+    // statistics table
+    const sg=v=>(v>=0?'+ ':'− ')+Math.abs(v).toFixed(3);
+    $('#stats').innerHTML=`<table><thead><tr><th>Group</th><th>n</th><th>Mean ${D.x.name}</th><th>Mean ${D.y.name}</th><th>Regression</th><th>r</th><th>R²</th><th>Residual SD</th></tr></thead><tbody>`+
+      groups.map(G=>{const f=G.f;return `<tr><td><span class="sw" style="background:${G.c}"></span>${G.l}</td><td>${f.n}</td><td>${fmt(f.mx)} ${ux}</td><td>${fmt(f.my)} ${uy}</td><td>${D.y.name} = ${f.a.toFixed(2)} ${sg(f.b)} × ${D.x.name}</td><td>${f.r.toFixed(3)}</td><td>${(f.r*f.r).toFixed(3)}</td><td>${f.s.toFixed(2)} ${uy}</td></tr>`;}).join('')+'</tbody></table>';
+  }
+  const tip=$('#tip');
+  $('#plot').addEventListener('mousemove',e=>{const c=e.target.closest('circle.pt');if(!c){tip.style.display='none';return;}
+    const [id,x,y]=c.dataset.i.split('|');tip.textContent=`${id}: ${D.x.name} ${x}, ${D.y.name} ${y}`;tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY+12)+'px';});
+  $('#plot').addEventListener('mouseleave',()=>tip.style.display='none');
+  draw();
+}
+}
+</script>
+</body></html>

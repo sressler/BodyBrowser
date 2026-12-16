@@ -139,7 +139,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <div id="flipBar"><span id="flipInfo"></span><button id="bFlipOff" title="Turn the Flipper off and bring the controls back (Esc)">✕ Flipper</button></div>
-<nav id="rail"><button class="rb" data-p="scans" title="The scan list: add folders or files, load the sample set, search, download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Scans</span></button><button class="rb" data-p="filters" title="Sex, set and measurement filters, and the tape measures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg><span>Filters</span></button><button class="rb" data-p="view" title="Surface, camera views, tour, fog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span></button><button class="rb" data-p="lm" title="Landmark spheres, labels and ShowAll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Landmarks</span></button><button class="rb" data-p="layout" title="Settings for the current mode: Multi layout, Compare A/B"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Layout</span></button><a class="rb help" href="help.html" title="How to use this browser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><path d="M12 17.2v.1"/></svg><span>Help</span></a></nav>
+<nav id="rail"><button class="rb" data-p="scans" title="The scan list: add folders or files, load the sample set, search, download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Scans</span></button><button class="rb" data-p="filters" title="Sex, set and measurement filters, and the tape measures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 8v5l-4 2v-7z"/></svg><span>Filters</span></button><button class="rb" data-p="view" title="Surface, camera views, tour, fog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>View</span></button><button class="rb" data-p="lm" title="Landmark spheres, labels and ShowAll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Landmarks</span></button><button class="rb" data-p="layout" title="Settings for the current mode: Multi layout, Compare A/B"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Layout</span></button><button class="rb" data-p="stats" title="Statistics: bivariate scatterplot of two measurements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17"/><circle cx="8.5" cy="15" r="1.3"/><circle cx="12" cy="11.5" r="1.3"/><circle cx="15" cy="13" r="1.3"/><circle cx="17.5" cy="7.5" r="1.3"/><circle cx="11" cy="16.5" r="1.3"/></svg><span>Statistics</span></button><a class="rb help" href="help.html" title="How to use this browser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><path d="M12 17.2v.1"/></svg><span>Help</span></a></nav>
 <button id="bSideShow" title="Show the control panel">» Controls</button>
 <div id="side"><div class="phead"><b id="pTitle">Scans</b><button id="bSideHide" title="Close this panel (click its button in the rail again to reopen it)">✕</button></div>
 <section class="pnl" data-p="scans"><div class="ptop">
@@ -194,6 +194,15 @@ Landmarks: <button id="bLm" class="on">Show</button><button id="bXray">X-ray</bu
  <div class="strow">Opacity <input type="range" class="cop" min="0" max="100" value="60"> <span class="copv">60%</span></div>
  <label class="ctl"><input type="checkbox" class="ctint" checked> Tint orange</label></div>
 </div>
+</section>
+<section class="pnl" data-p="stats">
+<div style="font-weight:600;margin:2px 0 6px">Bivariate scatterplot</div>
+<label style="white-space:nowrap">X: <select id="statX" style="display:inline-block;width:auto;max-width:180px"></select></label><br>
+<label style="white-space:nowrap">Y: <select id="statY" style="display:inline-block;width:auto;max-width:180px"></select></label><br>
+<label style="white-space:nowrap" title="Which subjects to plot">Subjects: <select id="statSet" style="display:inline-block;width:auto;max-width:180px"><option value="all">All CAESAR subjects</option><option value="list">Scans in the list (as filtered)</option><option value="scene">Bodies shown</option></select></label><br>
+<label style="cursor:pointer"><input type="checkbox" id="statSex" checked style="display:inline;width:auto;margin:0 4px 0 0;vertical-align:-2px">Separate men and women</label><br>
+<button id="bScatter" style="margin-top:6px" title="Open the scatterplot, with regression lines, 95% confidence and prediction bands and 95% ellipses, in a new page">Plot scatterplot</button>
+<div class="keys" id="statInfo" style="margin-top:4px;color:#8a92a0;font-size:12px"></div>
 </section>
 </div>
 <div id="main">
@@ -435,7 +444,10 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 // ---------- Sorted layout: the two measures, and axes with values and labels ----------
 let sortSel=[null,null,null];   // X, Y, Z measurements of the Sorted layout (Layout panel); -1 = none (not sorted on that axis), null until the list is loaded
 function sortMeasures(){return [0,1,2].map(k=>sortSel[k]!==null?sortSel[k]:MEAS.indexOf(DEFAULTS[k]));}
-function initSortSelects(){
+function initStatSelects(){
+  const opts=MEAS.map((m,i)=>`<option value="${i}">${shortName(m)}${isLbs(i)?' (lb)':''}</option>`).join('');
+  $('statX').innerHTML=opts;$('statY').innerHTML=opts;$('statX').value=MEAS.indexOf(DEFAULTS[0]);$('statY').value=MEAS.indexOf(DEFAULTS[1]);}
+function initSortSelects(){initStatSelects();
   const opts=MEAS.map((m,i)=>`<option value="${i}">${shortName(m)}${isLbs(i)?' (lb)':''}</option>`).join('');const optsN='<option value="-1">none</option>'+opts;
   ['sortX','sortY','sortZ'].forEach((id,k)=>{const el=$(id);el.innerHTML=optsN;sortSel[k]=MEAS.indexOf(DEFAULTS[k]);el.value=sortSel[k];
     el.onchange=()=>{sortSel[k]=+el.value;layout(true);};});}
@@ -716,6 +728,24 @@ function updDemo(){const c=$('demoCard');if(!c)return;
 function updSD(){const sd=$('bShowData');if(sd)sd.disabled=mode!=='single'||ranger;
   for(const id of ['bSelAll','bDeselAll']){const x=$(id);if(x)x.disabled=mode!=='multi';}}
 $('bSelAll').onclick=addAllShown;$('bDeselAll').onclick=clearScene;
+// ---------- Statistics: bivariate scatterplot (scatter.html reads window.__bbScatter from its opener or parent) ----------
+function scatterData(){
+  const mx=+$('statX').value,my=+$('statY').value,set=$('statSet').value,pts=[],seen=new Set();
+  const add=k=>{if(!k||seen.has(k))return;seen.add(k);const r=meas.get(k);if(!r)return;const x=r[mx],y=r[my];
+    if(Number.isNaN(x)||Number.isNaN(y))return;pts.push([x,y,sexMap.get(k)||'',k.replace(/^csr(\d+)$/,(m,n)=>'csr'+n.padStart(4,'0')).replace(/^nl(\d+)$/,'nl_$1')]);};
+  if(set==='all')for(const k of meas.keys())add(k);
+  else if(set==='list')for(const f of shown)add(subjectKey(f.name));
+  else for(const b of bodies)if(b.outer.visible)add(subjectKey(b.file.name));
+  const unit=mi=>isLbs(mi)?'lb':'in';
+  return {x:{name:shortName(MEAS[mx]),unit:unit(mx)},y:{name:shortName(MEAS[my]),unit:unit(my)},
+    set:{all:'All CAESAR subjects',list:'Scans in the list',scene:'Bodies shown'}[set],bySex:$('statSex').checked,points:pts,subjects:seen.size};}
+$('bScatter').onclick=()=>{if(!MEAS.length){status('The measurements are still loading.');return;}
+  const d=scatterData();
+  if(d.points.length<3){$('statInfo').textContent=`Only ${d.points.length} subjects have both measurements — at least 3 are needed.`;return;}
+  $('statInfo').textContent=`${d.points.length} subjects with both measurements.`;
+  window.__bbScatter=d;const url='scatter.html';
+  let w=null;if(window.top===window){try{w=window.open(url,'_blank');}catch(_){}}
+  if(!w)showDataOverlay(url,'Bivariate scatterplot');};
 $('bShowData').onclick=()=>{const b=bodies[0];if(!b){status('Load a body first.');return;}
   const m=b.file.name.match(/^(csr|nl)_?(\d+)([ab])/i);
   if(!m){status('showData works for CAESAR csr and nl scans only.');return;}
@@ -725,12 +755,12 @@ $('bShowData').onclick=()=>{const b=bodies[0];if(!b){status('Load a body first.'
   // blocked or cannot reach this page's files, or when the browser blocks the new tab, show the page over the view.
   let w=null;if(window.top===window){try{w=window.open(url,'_blank');}catch(_){}}
   if(!w)showDataOverlay(url);};
-function showDataOverlay(url){let o=$('sdOverlay');
+function showDataOverlay(url,title='Body data'){let o=$('sdOverlay');
   if(!o){o=document.createElement('div');o.id='sdOverlay';
     o.innerHTML='<div class="sdBar"><span>Body data</span><a target="_blank" title="Open this page in its own tab">Open in new tab</a><button title="Close (Esc)">✕ Close</button></div><iframe title="Body data"></iframe>';
     document.body.appendChild(o);o.querySelector('button').onclick=()=>{o.hidden=true;o.querySelector('iframe').src='about:blank';};
     addEventListener('keydown',e=>{if(e.key==='Escape'&&!o.hidden)o.querySelector('button').click();});}
-  o.querySelector('a').href=url;o.querySelector('iframe').src=url;o.hidden=false;}
+  o.querySelector('.sdBar span').textContent=title;o.querySelector('a').href=url;o.querySelector('iframe').src=url;o.hidden=false;}
 document.querySelectorAll('input[name=demoOn]').forEach(r=>r.onchange=()=>{demoOn=r.value==='on';updDemo();});
 { // drag the card by its title bar; the position is kept (also between visits, in this browser)
   const c=$('demoCard');let drag=null;
@@ -1834,7 +1864,7 @@ addEventListener('keydown',e=>{const t=e.target.tagName;
   const id={r:'bSpin',n:'bNames',l:'bLm'}[e.key.toLowerCase()];if(id){e.preventDefault();$(id).click();}});
 // hide / show the left control panel; the 3D view takes the full width while it is hidden
 // ---------- icon rail: one panel open at a time; clicking the open one again closes it ----------
-const PTITLE={scans:'Scans',filters:'Filters and tape measures',view:'View',lm:'Landmarks',layout:'Layout'};
+const PTITLE={scans:'Scans',filters:'Filters and tape measures',view:'View',lm:'Landmarks',layout:'Layout',stats:'Statistics'};
 let openP=null;
 function openPanel(p){openP=p||null;
   document.querySelectorAll('#rail .rb[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===openP));
