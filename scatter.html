@@ -36,6 +36,8 @@ td{border-bottom:1px solid var(--line);padding:6px 12px 6px 0;font-variant-numer
  <label title="95% confidence interval for the mean of Y at each X"><input type="checkbox" id="oCI" checked>95% confidence band</label>
  <label title="95% prediction interval: where 95% of individual subjects are expected to fall at each X"><input type="checkbox" id="oPI">95% prediction band</label>
  <label title="95% confidence ellipse of the data (bivariate normal)"><input type="checkbox" id="oEll" checked>95% ellipse</label>
+ <label id="lvlL" hidden title="Share of subjects the ellipse is expected to hold">Ellipse <select id="oLvl"><option value="0.90">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></label>
+ <label id="caseL" hidden title="The 8 points where the ellipse meets its axes and their diagonals, with the nearest subject to each"><input type="checkbox" id="oCase" checked>Boundary cases</label>
  <label><input type="checkbox" id="oSex">Separate men and women</label>
  <span class="units" role="group" aria-label="Units"><button id="uIn" aria-pressed="true">in / lb</button><button id="uCm" aria-pressed="false">cm / kg</button></span>
 </div>
@@ -55,10 +57,13 @@ function init(){
   D=JSON.parse(JSON.stringify(D));   // own copy, so the page keeps working if Body Browser changes
   $('#bar').hidden=false;$('#notes').hidden=false;$('#oSex').checked=!!D.bySex;
   const hasSex=D.points.some(p=>p[2]);if(!hasSex){$('#oSex').checked=false;$('#oSex').parentNode.hidden=true;}
-  document.title=`${D.y.name} vs ${D.x.name} · CAESAR™`;
+  document.title=`${D.mode==='cases'?'Boundary dot plot: ':''}${D.y.name} vs ${D.x.name} · CAESAR™`;
   let metric=false;
   const conv=u=>metric?(u==='lb'?0.45359237:2.54):1,uName=u=>metric?(u==='lb'?'kg':'cm'):u;
-  for(const id of ['#oReg','#oCI','#oPI','#oEll','#oSex'])$(id).onchange=draw;
+  const CASES=D.mode==='cases';
+  if(CASES){for(const id of ['#oReg','#oCI','#oPI','#oEll'])$(id).parentNode.hidden=true;$('#lvlL').hidden=false;$('#caseL').hidden=false;
+    $('#notes').innerHTML='The <b>boundary ellipse</b> holds the chosen share of subjects (95% to start) if the two measurements are bivariate normal: it is centred on the means and shaped by the covariance of the data, with radius √χ² (2 degrees of freedom: 4.605 for 90%, 5.991 for 95%, 9.210 for 99%). The <b>boundary cases</b> are the 8 points where the ellipse meets its two axes and the diagonals between them (numbered from the high end of the major axis, counter-clockwise); the ring marks the measured subject closest to each, in standard-deviation units. Values come from the manual measurements of the CAESAR survey; subjects missing either measurement are left out.';}
+  for(const id of ['#oReg','#oCI','#oPI','#oEll','#oSex','#oLvl','#oCase'])$(id).onchange=draw;
   $('#uIn').onclick=()=>{metric=false;$('#uIn').setAttribute('aria-pressed',true);$('#uCm').setAttribute('aria-pressed',false);draw();};
   $('#uCm').onclick=()=>{metric=true;$('#uCm').setAttribute('aria-pressed',true);$('#uIn').setAttribute('aria-pressed',false);draw();};
   // Student t quantile (two-sided 95%): a table up to df 30, then the Cornish-Fisher expansion around z (error < 0.0001)
@@ -77,13 +82,20 @@ function init(){
                        :[{k:'all',l:'All',c:'var(--all)',P}];
     const unk=bySex?P.filter(p=>p[2]!=='M'&&p[2]!=='F'):[];
     groups.forEach(g=>g.f=fit(g.P));
-    $('#h').textContent=`${D.y.name} vs ${D.x.name}`;
-    $('#sub').textContent=`${D.set} · ${P.length} subjects with both measurements${unk.length?` (${unk.length} without a recorded sex shown in grey)`:''}`;
+    const lvl=+$('#oLvl').value,chi=CASES?{0.9:4.605,0.95:5.991,0.99:9.21}[lvl]:5.991,showEll=CASES||$('#oEll').checked;
+    const ellPts=(f,m)=>{const [a,b,c]=f.cov,tr=(a+c)/2,dt=Math.sqrt(((a-c)/2)**2+b*b),l1=tr+dt,l2=Math.max(0,tr-dt);
+      const v1=Math.abs(b)<1e-12?(a>=c?[1,0]:[0,1]):(()=>{const x=b,y=l1-a,h=Math.hypot(x,y);return [x/h,y/h];})(),v2=[-v1[1],v1[0]],k=Math.sqrt(chi);
+      const out=[];for(let i=0;i<m;i++){const u=2*Math.PI*i/m,ex=k*Math.sqrt(l1)*Math.cos(u),ey=k*Math.sqrt(l2)*Math.sin(u);out.push([f.mx+ex*v1[0]+ey*v2[0],f.my+ex*v1[1]+ey*v2[1]]);}return out;};
+    if(CASES)groups.forEach(G=>{const f=G.f,sx=Math.sqrt(f.cov[0]),sy=Math.sqrt(f.cov[2]);
+      G.cases=ellPts(f,8).map((c,i)=>{let best=null,bd=Infinity;for(const p of G.P){const d=((p[0]-c[0])/sx)**2+((p[1]-c[1])/sy)**2;if(d<bd){bd=d;best=p;}}return {i:i+1,x:c[0],y:c[1],near:best,dist:Math.sqrt(bd)};});
+      const [a,b,c]=f.cov,det=a*c-b*b;G.inside=G.P.filter(p=>{const dx=p[0]-f.mx,dy=p[1]-f.my;return (c*dx*dx-2*b*dx*dy+a*dy*dy)/det<=chi;}).length;});
+    $('#h').textContent=CASES?`Bivariate boundary dot plot: ${D.y.name} vs ${D.x.name}`:`${D.y.name} vs ${D.x.name}`;
+    $('#sub').textContent=`${D.set} · ${P.length} subjects with both measurements${CASES?` · ${Math.round(lvl*100)}% boundary ellipse`:''}${unk.length?` (${unk.length} without a recorded sex shown in grey)`:''}`;
     // scales: data range padded, plus ellipses
     let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}
-    if($('#oEll').checked)for(const G of groups){const f=G.f;if(f.n<3)continue;const hx=Math.sqrt(5.991*f.cov[0]),hy=Math.sqrt(5.991*f.cov[2]);   // keep the whole ellipse in view
+    if(showEll)for(const G of groups){const f=G.f;if(f.n<3)continue;const hx=Math.sqrt(chi*f.cov[0]),hy=Math.sqrt(chi*f.cov[2]);   // keep the whole ellipse in view
       x0=Math.min(x0,f.mx-hx);x1=Math.max(x1,f.mx+hx);y0=Math.min(y0,f.my-hy);y1=Math.max(y1,f.my+hy);}
-    if($('#oPI').checked)for(const G of groups){const f=G.f;if(f.n<3)continue;for(const x of [Math.min(...G.P.map(p=>p[0])),Math.max(...G.P.map(p=>p[0]))]){
+    if(!CASES&&$('#oPI').checked)for(const G of groups){const f=G.f;if(f.n<3)continue;for(const x of [Math.min(...G.P.map(p=>p[0])),Math.max(...G.P.map(p=>p[0]))]){
       const h=f.t*f.s*Math.sqrt(1+1/f.n+(x-f.mx)**2/f.sxx),yh=f.a+f.b*x;y0=Math.min(y0,yh-h);y1=Math.max(y1,yh+h);}}
     const px=(x1-x0)*0.06||1,py=(y1-y0)*0.06||1;x0-=px;x1+=px;y0-=py;y1+=py;
     const W=1100,H=680,L=78,R=24,T=20,B=62,iw=W-L-R,ih=H-T-B;
@@ -102,18 +114,23 @@ function init(){
     for(const G of groups){const f=G.f;if(f.n<3)continue;
       const xs=[],lo=Math.min(...G.P.map(p=>p[0])),hi=Math.max(...G.P.map(p=>p[0]));for(let i=0;i<=80;i++)xs.push(lo+(hi-lo)*i/80);
       const band=k=>{const up=[],dn=[];for(const x of xs){const yh=f.a+f.b*x,h=f.t*f.s*Math.sqrt(k+1/f.n+(x-f.mx)**2/f.sxx);up.push(`${X(x).toFixed(1)},${Y(yh+h).toFixed(1)}`);dn.push(`${X(x).toFixed(1)},${Y(yh-h).toFixed(1)}`);}return [up,dn];};
-      if($('#oPI').checked){const [u,d]=band(1);g+=`<polyline points="${u.join(' ')}" fill="none" stroke="${G.c}" stroke-width="1.5" stroke-dasharray="6 4"/><polyline points="${d.join(' ')}" fill="none" stroke="${G.c}" stroke-width="1.5" stroke-dasharray="6 4"/>`;}
-      if($('#oCI').checked){const [u,d]=band(0);g+=`<polygon points="${u.join(' ')} ${d.reverse().join(' ')}" fill="${G.c}" fill-opacity=".22" stroke="${G.c}" stroke-opacity=".6" stroke-width="1"/>`;}
-      if($('#oReg').checked)g+=`<line x1="${X(lo)}" y1="${Y(f.a+f.b*lo)}" x2="${X(hi)}" y2="${Y(f.a+f.b*hi)}" stroke="${G.c}" stroke-width="2.5"/>`;
-      if($('#oEll').checked){const [a,b,c]=f.cov,tr=(a+c)/2,dt=Math.sqrt(((a-c)/2)**2+b*b),l1=tr+dt,l2=Math.max(0,tr-dt),th=Math.atan2(l1-a,b||1e-12),k=Math.sqrt(5.991);
-        const pts=[];for(let i=0;i<=120;i++){const u=2*Math.PI*i/120,ex=k*Math.sqrt(l1)*Math.cos(u),ey=k*Math.sqrt(l2)*Math.sin(u);
-          const vx=Math.abs(b)<1e-12?(a>=c?[1,0]:[0,1]):[Math.cos(th),Math.sin(th)];const x=f.mx+ex*vx[0]-ey*vx[1],y=f.my+ex*vx[1]+ey*vx[0];pts.push(`${X(x).toFixed(1)},${Y(y).toFixed(1)}`);}
-        g+=`<polygon points="${pts.join(' ')}" fill="none" stroke="${G.c}" stroke-width="2" stroke-dasharray="2 3"/>`;}}
+      if(!CASES&&$('#oPI').checked){const [u,d]=band(1);g+=`<polyline points="${u.join(' ')}" fill="none" stroke="${G.c}" stroke-width="1.5" stroke-dasharray="6 4"/><polyline points="${d.join(' ')}" fill="none" stroke="${G.c}" stroke-width="1.5" stroke-dasharray="6 4"/>`;}
+      if(!CASES&&$('#oCI').checked){const [u,d]=band(0);g+=`<polygon points="${u.join(' ')} ${d.reverse().join(' ')}" fill="${G.c}" fill-opacity=".22" stroke="${G.c}" stroke-opacity=".6" stroke-width="1"/>`;}
+      if(!CASES&&$('#oReg').checked)g+=`<line x1="${X(lo)}" y1="${Y(f.a+f.b*lo)}" x2="${X(hi)}" y2="${Y(f.a+f.b*hi)}" stroke="${G.c}" stroke-width="2.5"/>`;
+      if(showEll)g+=`<polygon points="${ellPts(f,120).map(q=>`${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ')}" fill="${CASES?G.c:'none'}" fill-opacity="${CASES?.06:0}" stroke="${G.c}" stroke-width="2" ${CASES?'':'stroke-dasharray="2 3"'}/>`;
+      if(CASES&&$('#oCase').checked)for(const C of G.cases){
+        if(C.near)g+=`<circle cx="${X(C.near[0]).toFixed(1)}" cy="${Y(C.near[1]).toFixed(1)}" r="7" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+        g+=`<circle cx="${X(C.x).toFixed(1)}" cy="${Y(C.y).toFixed(1)}" r="9" fill="${G.c}" stroke="var(--bg)" stroke-width="1.5"/><text x="${X(C.x).toFixed(1)}" y="${(Y(C.y)+4).toFixed(1)}" text-anchor="middle" style="font-size:11px;font-weight:700;fill:#fff">${C.i}</text>`;}}
     g+=`</g>`;
     // legend
     let ly=T+12;for(const G of groups){g+=`<circle cx="${L+16}" cy="${ly-4}" r="5" fill="${G.c}"/><text class="leg" x="${L+28}" y="${ly}">${G.l} (n = ${G.f.n})</text>`;ly+=20;}
     g+=`</svg>`;$('#plot').innerHTML=g;
     // statistics table
+    if(CASES){const pc=Math.round(lvl*100);
+      $('#stats').innerHTML=groups.map(G=>`<h3 style="margin:16px 0 4px;font-size:16px"><span class="sw" style="background:${G.c}"></span>${G.l}: ${G.f.n} subjects, ${G.inside} (${(100*G.inside/G.f.n).toFixed(1)}%) inside the ${pc}% ellipse</h3>`+
+        `<table><thead><tr><th>Case</th><th>${D.x.name} (${ux})</th><th>${D.y.name} (${uy})</th><th>Nearest subject</th><th>${D.x.name}</th><th>${D.y.name}</th><th>Distance (SD)</th></tr></thead><tbody>`+
+        G.cases.map(C=>`<tr><td>${C.i}</td><td>${fmt(C.x)}</td><td>${fmt(C.y)}</td><td>${C.near?C.near[3]:'—'}</td><td>${C.near?fmt(C.near[0]):''}</td><td>${C.near?fmt(C.near[1]):''}</td><td>${C.dist.toFixed(2)}</td></tr>`).join('')+'</tbody></table>').join('');
+      return;}
     const sg=v=>(v>=0?'+ ':'− ')+Math.abs(v).toFixed(3);
     $('#stats').innerHTML=`<table><thead><tr><th>Group</th><th>n</th><th>Mean ${D.x.name}</th><th>Mean ${D.y.name}</th><th>Regression</th><th>r</th><th>R²</th><th>Residual SD</th></tr></thead><tbody>`+
       groups.map(G=>{const f=G.f;return `<tr><td><span class="sw" style="background:${G.c}"></span>${G.l}</td><td>${f.n}</td><td>${fmt(f.mx)} ${ux}</td><td>${fmt(f.my)} ${uy}</td><td>${D.y.name} = ${f.a.toFixed(2)} ${sg(f.b)} × ${D.x.name}</td><td>${f.r.toFixed(3)}</td><td>${(f.r*f.r).toFixed(3)}</td><td>${f.s.toFixed(2)} ${uy}</td></tr>`;}).join('')+'</tbody></table>';

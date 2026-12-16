@@ -203,6 +203,9 @@ Landmarks: <button id="bLm" class="on">Show</button><button id="bXray">X-ray</bu
 <label style="cursor:pointer"><input type="checkbox" id="statSex" checked style="display:inline;width:auto;margin:0 4px 0 0;vertical-align:-2px">Separate men and women</label><br>
 <button id="bScatter" style="margin-top:6px" title="Open the scatterplot, with regression lines, 95% confidence and prediction bands and 95% ellipses, in a new page">Plot scatterplot</button>
 <div class="keys" id="statInfo" style="margin-top:4px;color:#8a92a0;font-size:12px"></div>
+<div style="font-weight:600;margin:14px 0 4px">Bivariate boundary dot plot</div>
+<div style="color:#8a92a0;font-size:12px;margin-bottom:4px">Uses the X, Y and Subjects chosen above: one dot per subject, the 95% boundary ellipse and the boundary cases on it.</div>
+<button id="bCases" title="Open a dot plot of the subjects with the 95% boundary ellipse and its boundary cases in a new page">Plot dot plot</button>
 </section>
 </div>
 <div id="main">
@@ -739,13 +742,14 @@ function scatterData(){
   const unit=mi=>isLbs(mi)?'lb':'in';
   return {x:{name:shortName(MEAS[mx]),unit:unit(mx)},y:{name:shortName(MEAS[my]),unit:unit(my)},
     set:{all:'All CAESAR subjects',list:'Scans in the list',scene:'Bodies shown'}[set],bySex:$('statSex').checked,points:pts,subjects:seen.size};}
-$('bScatter').onclick=()=>{if(!MEAS.length){status('The measurements are still loading.');return;}
-  const d=scatterData();
+function openStatPlot(mode){if(!MEAS.length){status('The measurements are still loading.');return;}
+  const d=scatterData();d.mode=mode;
   if(d.points.length<3){$('statInfo').textContent=`Only ${d.points.length} subjects have both measurements — at least 3 are needed.`;return;}
   $('statInfo').textContent=`${d.points.length} subjects with both measurements.`;
   window.__bbScatter=d;const url='scatter.html';
   let w=null;if(window.top===window){try{w=window.open(url,'_blank');}catch(_){}}
-  if(!w)showDataOverlay(url,'Bivariate scatterplot');};
+  if(!w)showDataOverlay(url,mode==='cases'?'Bivariate boundary dot plot':'Bivariate scatterplot');}
+$('bScatter').onclick=()=>openStatPlot('scatter');$('bCases').onclick=()=>openStatPlot('cases');
 $('bShowData').onclick=()=>{const b=bodies[0];if(!b){status('Load a body first.');return;}
   const m=b.file.name.match(/^(csr|nl)_?(\d+)([ab])/i);
   if(!m){status('showData works for CAESAR csr and nl scans only.');return;}
