@@ -153,7 +153,7 @@ body.flipMode #rail,body.flipMode #modeBar{display:none!important}
 <div style="margin-top:4px">Show: <button class="kind on" data-k="all">All</button><button class="kind" data-k="ply">PLY</button><button class="kind" data-k="glb">GLB</button></div>
 <div style="margin-top:4px"><button id="bSelAll" title="Multi mode: select every scan in the list (as filtered), adding them to the scene">selectAll</button><button id="bDeselAll" title="Multi mode: unselect every scan in the list, removing them all from the scene">deselectAll</button></div>
 <div><button id="bSaveLocal" style="margin-top:4px" title="Save the bodies shown in the 3D view as .glb files in a folder you choose on this computer. Files that already exist there are skipped, never overwritten.">saveLocally</button></div>
-<div><button id="bDownload" disabled style="margin-top:4px" title="Select a scan in the list first">Download 1st selected</button><span class="single-only"> <button id="bRepair" disabled title="Builds a watertight copy of the body shown: only the holes get new triangles; the scan surface, colours and landmarks are kept as they are. The copy is added to the list with R on its name, ready to download; the original is not changed. Then opens Compare: original as A, repaired as B.">Repair</button></span></div>
+<div><span class="single-only"><button id="bRepair" style="margin-top:4px" disabled title="Builds a watertight copy of the body shown: only the holes get new triangles; the scan surface, colours and landmarks are kept as they are. The copy is added to the list with R on its name, ready to save with saveLocally; the original is not changed. Then opens Compare: original as A, repaired as B.">Repair</button></span></div>
 <input id="filter" placeholder="Filter (e.g. 03)">
 <div id="count">No folder chosen</div>
 </div><div id="list"></div></section>
@@ -1701,7 +1701,7 @@ async function downloadSelected(){
       setTimeout(()=>URL.revokeObjectURL(url),10000);}}
   catch(e){if(e&&e.code==='declined')return;status(`Could not download ${f.name}: ${e&&(e.message||e.code)}`);setTimeout(()=>bodies.length&&status(''),3000);}
   finally{btn.textContent=old;updateDownloadBtn();}}
-$('bDownload').onclick=downloadSelected;
+
 function zipMany(items){   // items: [{name, u:Uint8Array}] → stored (uncompressed) .zip Blob
   const parts=[],cd=[];let off=0;
   const le=(n,arr)=>{const dv=new DataView(new ArrayBuffer(n));arr.forEach(([o,v,sz])=>sz===4?dv.setUint32(o,v,true):dv.setUint16(o,v,true));return dv;};
